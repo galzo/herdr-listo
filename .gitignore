@@ -1,0 +1,7 @@
+node_modules/
+dist/
+# symlinks to Herdr's generated type files (scripts/typecheck.ts creates them)
+types/herdr.d.ts
+types/gpui-kit.d.ts
+*.tsbuildinfo
+.DS_Store

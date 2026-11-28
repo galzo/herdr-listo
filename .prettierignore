@@ -1,0 +1,6 @@
+dist/
+node_modules/
+types/
+package-lock.json
+# Prose: kept as written (Prettier would rewrap tables and lists).
+*.md

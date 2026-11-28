@@ -1,0 +1,11 @@
+{
+  // Node side: domain, shared, storage, herdr-core, cli, scripts, tests.
+  // The Herdr mods have their own config (src/mods/tsconfig.json): they run in
+  // gpui-shell, not Node, and Herdr's gpui-kit.d.ts clashes with @types/node.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["src/domain", "src/shared", "src/storage", "src/herdr-core", "src/cli", "scripts", "test"]
+}

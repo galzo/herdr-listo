@@ -1,0 +1,13 @@
+{
+  // Herdr mods: checked against Herdr's own type files (linked into ../../types
+  // by scripts/typecheck.ts), with no Node types.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023"],
+    "types": [],
+    "paths": { "herdr": ["../../types/herdr.d.ts"] }
+  },
+  "include": ["./**/*.ts", "../domain/**/*.ts", "../shared/**/*.ts", "../../types/gpui-kit.d.ts"]
+}
