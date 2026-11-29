@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The `board` command: read argv → router → controller → print one line → exit code.
+// The `listo` command: read argv → router → controller → print one line → exit code.
 // Exit codes: 0 ok, 1 failed, 2 bad usage.
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";

@@ -1,4 +1,4 @@
-# herdr-taskboard
+# herdr-listo
 
 A working board for the [Herdr](https://herdr.dev) desktop app. Each board is an ordered list
 of what you're actually doing (now / up next / blocked / done), plus each task's goal, steps,
@@ -8,7 +8,7 @@ rest stay the source of truth, and the board only links to their tickets.
 - **Compact panel** in Herdr's right panel (`cmd-shift-b`): this tab's current task, what's doing,
   blocked and up next. It follows the active tab.
 - **Full view** as its own Herdr tab (⤢ or `o`): every field of every task, notes as markdown.
-- **`board` CLI** for agents and people. Each update prints one short line, so an agent's chat
+- **`listo` CLI** for agents and people. Each update prints one short line, so an agent's chat
   stays clean.
 
 Docs:
@@ -26,49 +26,49 @@ Needs Node 24+, npm, git and the Herdr desktop app, with a personal copy of the 
 one). Tested on macOS.
 
 ```sh
-git clone https://github.com/galzo/herdr-taskboard.git
-cd herdr-taskboard
+git clone https://github.com/galzo/herdr-listo.git
+cd herdr-listo
 npm run install:local
 ```
 
 The install runs from the clone, so keep the folder. `~/.local/bin` must be on your `PATH` for the
-`board` command. The install is idempotent. It:
+`listo` command. The install is idempotent. It:
 1. installs the one runtime dependency, `proper-lockfile`, if it's missing (`npm ci`: needs the
    network once)
 2. builds the mods into `dist/mods/`
-3. links `taskboard` and `taskboard-toggle` into `~/.config/herdr-app/mods/`
-4. writes `~/.local/bin/board`, a wrapper around `src/cli/main.ts`
+3. links `listo` and `listo-toggle` into `~/.config/herdr-app/mods/`
+4. writes `~/.local/bin/listo`, a wrapper around `src/cli/main.ts`
 5. adds a Board block to the right-panel stack of your personal layouts (never Herdr's own)
 6. binds `cmd-shift-b` to the toggle, but only if the key is free
-7. links the two Claude Code skills to `~/.claude/skills/` (`taskboard` and `board`)
+7. links the Claude Code skill to `~/.claude/skills/listo`
 8. runs `herdr-app check` on both mods
 
-Files it edits are backed up first to `~/.config/herdr-app/data/taskboard-install/backups/`.
+Files it edits are backed up first to `~/.config/herdr-app/data/listo-install/backups/`.
 `npm run uninstall:local` removes exactly what install added. Board data is never deleted.
 
 ## Use
 
 ```sh
-board create my-app "My App"                # a new board
-board tab bind my-app                       # this Herdr tab works on it
-board task add 7 "Dependency baseline"
-board task set-summary 7 "Bring dependencies up to date safely."   # short, shown by default
-board task set-description 7 "Why it matters, scope, approach… (markdown)"   # long, on "full ▾"
-board tab set-current-task 7               # ▶ task 7 is now this tab's current task
-board task set-status 7 doing               # ▸ 7 · doing
-board step add 7 "Smoke on dev"
-board step check 7 1                        # ✓ 7 · step 1 checked (1/1)
-board question add 7 "Where do CSP reports go?"   # ? 7 · q1 added
-board decision add 7 "reports go to Sentry" --answers q1
-board task add-link 7 ticket --key ABC-123 --url https://tracker.example.com/ABC-123
-board view                                  # summary, like the panel
-board view 7                                # every field of task 7
-board guide                                 # all commands + when to update (for agents)
-board panel open|close|focus|list           # the Board in Herdr's right panel
-board expand [7]                            # the full view in its own tab
+listo create my-app "My App"                # a new board
+listo tab bind my-app                       # this Herdr tab works on it
+listo task add 7 "Dependency baseline"
+listo task set-summary 7 "Bring dependencies up to date safely."   # short, shown by default
+listo task set-description 7 "Why it matters, scope, approach… (markdown)"   # long, on "full ▾"
+listo tab set-current-task 7               # ▶ task 7 is now this tab's current task
+listo task set-status 7 doing               # ▸ 7 · doing
+listo step add 7 "Smoke on dev"
+listo step check 7 1                        # ✓ 7 · step 1 checked (1/1)
+listo question add 7 "Where do CSP reports go?"   # ? 7 · q1 added
+listo decision add 7 "reports go to Sentry" --answers q1
+listo task add-link 7 ticket --key ABC-123 --url https://tracker.example.com/ABC-123
+listo view                                  # summary, like the panel
+listo view 7                                # every field of task 7
+listo guide                                 # all commands + when to update (for agents)
+listo panel open|close|focus|list           # the Board in Herdr's right panel
+listo expand [7]                            # the full view in its own tab
 ```
 
-**Which board a command acts on:** `--board <board-id>`, else env `BOARD`, else the board bound
+**Which board a command acts on:** `--board <board-id>`, else env `LISTO_BOARD`, else the board bound
 to the Herdr tab the command runs in. With none of these, the command prints a one-line error and
 the list of boards.
 
@@ -78,15 +78,15 @@ Keys: `j/k` move, `Enter` open, `Esc`/`h` back, `J/K` previous/next task, `f` se
 `space` check the selected step, `o` open the full view.
 
 **Agents (Claude Code):**
-- **`/board [request]`**: type it in a Claude Code session to load this tab's board, plus the rules
+- **`/listo [request]`**: type it in a Claude Code session to load this tab's board, plus the rules
   for keeping it updated, straight into the conversation. Anything after it is a request the agent
-  then carries out, e.g. `/board create a new board for this work` or `/board show task 3`. It runs
-  `board context`, which never fails: in a tab without a board it shows the board list, and with no
+  then carries out, e.g. `/listo create a new board for this work` or `/listo show task 3`. It runs
+  `listo context`, which never fails: in a tab without a board it shows the list of boards, and with no
   request the agent asks which board to bind (or whether to create one).
-- **The `taskboard` skill**: Claude loads it on its own when the board is relevant (you mention the
-  board, a task starts or finishes…); it says to run `board guide` and follow it.
+- **The same `listo` skill** also loads on its own when the board is relevant (you mention the
+  board, a task starts or finishes…), so the agent keeps it updated without being asked.
 
-Other agents (Codex, Cursor…) don't read Claude skills: tell them once to run `board guide`, or put
+Other agents (Codex, Cursor…) don't read Claude skills: tell them once to run `listo guide`, or put
 that line in the repo's `AGENTS.md`.
 
 ## Where things live

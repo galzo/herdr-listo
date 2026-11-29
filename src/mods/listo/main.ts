@@ -1,11 +1,11 @@
-// The taskboard mod. One View, four modes from props().mode:
+// The listo mod. One View, four modes from props().mode:
 //   (none)   the compact panel in Herdr's right panel; follows the active tab's binding
 //   "full"   the full-view tab (props.board, props.task, props.part)
 //   "menu"   the right-click status menu (a popup)
 //   "reason" the Blocked…/Drop… reason prompt (a dialog)
 // logic/props.ts checks the props (a menu or prompt missing a field closes itself). The state and
 // its changes are in logic/panelState.ts.
-// It reads the board files itself and never writes them: every click runs the `board` CLI.
+// It reads the board files itself and never writes them: every click runs the `listo` CLI.
 // No polling: it waits on watchFolder(boardsDir), and Herdr re-renders it on focus changes.
 import { View, div, type AsyncContext, type Context, type FocusHandle, type KeyEvent, type NativeElement } from "gpui-kit";
 import { v_flex, ScrollHandle } from "gpui-base";
@@ -145,10 +145,10 @@ export default class Taskboard extends View implements FullHost {
     });
   }
 
-  /** A command from Herdr (`herdr-app do taskboard.<command>`, shared/commands.ts). */
+  /** A command from Herdr (`herdr-app do listo.<command>`, shared/commands.ts). */
   onCommand(c: string): void {
     if (c === FOCUS_COMMAND) this.handle.focus();
-    // From the CLI (board panel focus <task-id> / board panel list), aimed at the tab it ran in:
+    // From the CLI (listo panel focus <task-id> / listo panel list), aimed at the tab it ran in:
     // change that tab's panel state, so it shows there whether or not that tab is on screen now.
     const req = parsePanelCommand(c);
     if (req && this.mode === "panel") {
@@ -164,7 +164,7 @@ export default class Taskboard extends View implements FullHost {
     try {
       this.snap = await loadSnapshot();
     } catch (e) {
-      console.error(`taskboard: ${(e as Error).message}`);
+      console.error(`listo: ${(e as Error).message}`);
     }
     this.loaded = true;
   }
@@ -240,7 +240,7 @@ export default class Taskboard extends View implements FullHost {
     openFullView(boardId, this.snap.boards.get(boardId)?.title ?? boardId, task, part ?? null);
   }
 
-  /** The panel: its tab's current task (if bound to `board`) and the other tabs'. The full view:
+  /** The panel: its tab's current task (if bound to `listo`) and the other tabs'. The full view:
    *  every tab's (its own tab has no binding). */
   current(board: Board): CurrentView {
     return currentView(board, this.snap.bindings, this.mode === "panel" ? this.tabId() : null);
@@ -255,7 +255,7 @@ export default class Taskboard extends View implements FullHost {
     if (link.url && /^https?:\/\//i.test(link.url)) return cx.open_url(link.url);
     const text = link.key ?? link.url ?? "";
     cx.write_to_clipboard(text);
-    notify({ title: "Board", body: `Copied ${link.kind} ${text}`, level: "info", timeout: 2000 });
+    notify({ title: "Listo", body: `Copied ${link.kind} ${text}`, level: "info", timeout: 2000 });
   }
 
   setStatus(boardId: string, task: string, status: Status): void {
@@ -313,7 +313,7 @@ export default class Taskboard extends View implements FullHost {
 
   frame(nav: Nav): NativeElement {
     return v_flex()
-      .id("taskboard")
+      .id("listo")
       .size_full()
       .bg(this.t.surface)
       .text_color(this.t.foreground)

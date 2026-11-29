@@ -1,5 +1,5 @@
 // Where the Board block sits in a layout tree, and whether it shows. Used by the toggle mod
-// (cmd-shift-b), `board panel` (herdr-core/herdrApp.ts) and install (scripts/installLib.ts). Pure.
+// (cmd-shift-b), `listo panel` (herdr-core/herdrApp.ts) and install (scripts/installLib.ts). Pure.
 import { MOD_ID } from "./names.ts";
 
 /** A node of a Herdr layout file (only the fields we read or write). */

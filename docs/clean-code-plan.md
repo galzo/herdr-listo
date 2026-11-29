@@ -1,5 +1,7 @@
 # Clean-code plan
 
+> History: written when the project was called herdr-taskboard (command `board`, mods `taskboard`). It was renamed to Listo (design Q22); names below are the old ones.
+
 From the clean-code review (2026-11-17): an independent Claude (Fable) reviewed the repo at
 `f8294de` for coding standards and clean code; the author answered; the review converged in
 round 2. 24 findings (C1–C24): 19 fixes, 5 decisions, all decided by Gal below.

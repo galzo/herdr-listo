@@ -23,15 +23,15 @@ test("boardSlot finds the Board block, its stack and panel, and whether it shows
             active,
             children: [
               { id: "files", content: { mod: "files" } },
-              { id: "taskboard", content: { mod: "taskboard" } },
+              { id: "listo", content: { mod: "listo" } },
             ],
           },
         ],
       },
     ],
   });
-  assert.deepEqual(boardSlot(tree(false, "taskboard")), { slot: "taskboard", stack: "panel-body", panel: "panel", shown: true });
-  assert.equal(boardSlot(tree(true, "taskboard"))?.shown, false);
+  assert.deepEqual(boardSlot(tree(false, "listo")), { slot: "listo", stack: "panel-body", panel: "panel", shown: true });
+  assert.equal(boardSlot(tree(true, "listo"))?.shown, false);
   assert.equal(boardSlot(tree(false, "files"))?.shown, false);
   assert.equal(boardSlot({ id: "root", type: "row", children: [] }), null);
 });
@@ -55,16 +55,16 @@ test("panel commands: the CLI's format round-trips; tab ids end at the first _",
   assert.equal(parsePanelCommand("focus"), null);
 });
 
-test("fullViewTab: the tab.new args board expand and ⤢ both send; absent task/part left out", () => {
+test("fullViewTab: the tab.new args listo expand and ⤢ both send; absent task/part left out", () => {
   const b = { id: "app", title: "My App" };
-  assert.deepEqual(fullViewTab(b), { name: "Board · My App", mod: "taskboard", props: { mode: "full", board: "app" } });
+  assert.deepEqual(fullViewTab(b), { name: "Listo · My App", mod: "listo", props: { mode: "full", board: "app" } });
   assert.deepEqual(fullViewTab(b, null, null).props, { mode: "full", board: "app" });
   assert.deepEqual(fullViewTab(b, "7", "questions").props, { mode: "full", board: "app", task: "7", part: "questions" });
 });
 
-test("herdrCommand: mod commands run as taskboard.<command>", () => {
-  assert.equal(herdrCommand(FOCUS_COMMAND), "taskboard.focus");
-  assert.equal(herdrCommand(listCommand(null)), "taskboard.list_-");
+test("herdrCommand: mod commands run as listo.<command>", () => {
+  assert.equal(herdrCommand(FOCUS_COMMAND), "listo.focus");
+  assert.equal(herdrCommand(listCommand(null)), "listo.list_-");
 });
 
 test("plural", () => {

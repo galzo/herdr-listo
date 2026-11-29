@@ -293,7 +293,7 @@ describe("inside a task", () => {
     for (const id of ["pentest", "x", "3-1"]) {
       fails(
         op.addStep(b, id, "s"),
-        new RegExp(`^"${id}" isn't a task id any more: ids are short now \\(e\\.g\\. 12, 3a, B2\\); long ones were renumbered, see board view$`),
+        new RegExp(`^"${id}" isn't a task id any more: ids are short now \\(e\\.g\\. 12, 3a, B2\\); long ones were renumbered, see listo view$`),
       );
     }
     assert.equal(noTaskError("8", "app"), 'no task "8" in app');
@@ -391,8 +391,8 @@ describe("migrations", () => {
 
   test("migrateBoard: current passes; newer or unversioned files are refused", () => {
     must(migrateBoard(seed()));
-    fails(migrateBoard({ ...seed(), format_version: 99 }), /newer than this board CLI/);
-    fails(migrateBoard({ ...seed(), format_version: 6 }), /newer than this board CLI/);
+    fails(migrateBoard({ ...seed(), format_version: 99 }), /newer than this listo CLI/);
+    fails(migrateBoard({ ...seed(), format_version: 6 }), /newer than this listo CLI/);
     fails(migrateBoard({ id: "x" }), /no format_version/);
   });
 
@@ -412,7 +412,7 @@ describe("migrations", () => {
       b.tasks.map((t) => t.title),
       ["task pentest", "task 3a", "task 24", "task analytics", "task 18.1", "task B30", "task signup"],
     );
-    assert.ok(!("focusTaskId" in b), "4 → 5 then drops the board focus");
+    assert.ok(!("focusTaskId" in b), "4 → 5 then drops thefocus");
     assert.deepEqual(
       b.tasks.map((t) => t.notes),
       ["", "", "", "", "", "", ""],
@@ -448,7 +448,7 @@ describe("migrations", () => {
     const steps = { 7: (r: Raw) => ({ ...r, a: 1 }), 8: (r: Raw) => ({ ...r, b: (r.a as number) + 1 }) };
     assert.deepEqual(must(runMigrations({ format_version: 7 }, steps, 9)), { format_version: 9, a: 1, b: 2 });
     fails(runMigrations({ format_version: 7 }, {}, 8), /no migration from format 7/);
-    fails(runMigrations({ format_version: 10 }, steps, 9), /newer than this board CLI/);
+    fails(runMigrations({ format_version: 10 }, steps, 9), /newer than this listo CLI/);
     fails(runMigrations([], steps, 9), /not a JSON object/);
   });
 });

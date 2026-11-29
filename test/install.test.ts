@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { install, uninstall, type Paths, KEY, KEY_ACTION } from "../scripts/installLib.ts";
+import { install, uninstall, type Paths, KEY, KEY_ACTION, STUB_MARK } from "../scripts/installLib.ts";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -45,34 +45,33 @@ test("install links, adds the block and key; is idempotent; uninstall undoes it"
     `second run changed something:\n${second.join("\n")}`,
   );
 
-  assert.equal(readlinkSync(join(p.appHome, "mods", "taskboard")), join(repo, "dist", "mods", "taskboard"));
-  assert.equal(readlinkSync(join(p.appHome, "mods", "taskboard-toggle")), join(repo, "dist", "mods", "taskboard-toggle"));
-  const wrapper = readFileSync(join(p.binDir, "board"), "utf8");
-  assert.match(wrapper, /herdr-taskboard: board CLI wrapper/);
+  assert.equal(readlinkSync(join(p.appHome, "mods", "listo")), join(repo, "dist", "mods", "listo"));
+  assert.equal(readlinkSync(join(p.appHome, "mods", "listo-toggle")), join(repo, "dist", "mods", "listo-toggle"));
+  const wrapper = readFileSync(join(p.binDir, "listo"), "utf8");
+  assert.match(wrapper, /herdr-listo: listo CLI wrapper/);
   assert.ok(wrapper.includes(join(repo, "src", "cli", "main.ts")));
-  const r = spawnSync(join(p.binDir, "board"), ["guide"], { encoding: "utf8", env: { PATH: "/usr/bin:/bin" } });
+  const r = spawnSync(join(p.binDir, "listo"), ["guide"], { encoding: "utf8", env: { PATH: "/usr/bin:/bin" } });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /WHEN TO UPDATE/);
-  assert.deepEqual(panelChildren(p), ["files", "taskboard"]);
+  assert.deepEqual(panelChildren(p), ["files", "listo"]);
   assert.equal(readFileSync(join(p.appHome, "layouts", "main.json"), "utf8"), mainBefore);
-  assert.equal(readlinkSync(join(p.skillsDir, "taskboard")), join(repo, "skill", "taskboard"));
-  assert.equal(readlinkSync(join(p.skillsDir, "board")), join(repo, "skill", "board"));
+  assert.equal(readlinkSync(join(p.skillsDir, "listo")), join(repo, "skill", "listo"));
   assert.equal(JSON.parse(readFileSync(join(p.appHome, "keys.json"), "utf8")).global[KEY], KEY_ACTION);
-  assert.ok(existsSync(join(p.appHome, "data", "taskboard-install", "backups", "keys.json")));
+  assert.ok(existsSync(join(p.appHome, "data", "listo-install", "backups", "keys.json")));
 
   mkdirSync(join(p.appHome, "data", "boards"), { recursive: true });
   writeFileSync(join(p.appHome, "data", "boards", "x.json"), "{}");
   uninstall(p);
-  assert.ok(!lstatSync(join(p.appHome, "mods", "taskboard"), { throwIfNoEntry: false }));
-  assert.ok(!lstatSync(join(p.binDir, "board"), { throwIfNoEntry: false }));
+  assert.ok(!lstatSync(join(p.appHome, "mods", "listo"), { throwIfNoEntry: false }));
+  assert.ok(!lstatSync(join(p.binDir, "listo"), { throwIfNoEntry: false }));
   assert.deepEqual(panelChildren(p), ["files"]);
-  assert.ok(!lstatSync(join(p.skillsDir, "board"), { throwIfNoEntry: false }));
+  assert.ok(!lstatSync(join(p.skillsDir, "listo"), { throwIfNoEntry: false }));
   const keys = JSON.parse(readFileSync(join(p.appHome, "keys.json"), "utf8"));
   assert.deepEqual(keys, { global: { "cmd-b": "layout.toggle:sidebar" } });
   assert.ok(existsSync(join(p.appHome, "data", "boards", "x.json")), "board data is never deleted");
 
   install(p, { deps: false, build: false, check: false }); // reinstall → same state
-  assert.deepEqual(panelChildren(p), ["files", "taskboard"]);
+  assert.deepEqual(panelChildren(p), ["files", "listo"]);
 });
 
 test("a taken key is left alone with a warning, and uninstall doesn't remove it", () => {
@@ -86,26 +85,26 @@ test("a taken key is left alone with a warning, and uninstall doesn't remove it"
 test("files that aren't ours are never replaced", () => {
   const p = fakeHome();
   mkdirSync(p.binDir, { recursive: true });
-  writeFileSync(join(p.binDir, "board"), "#!/bin/sh\necho other\n");
+  writeFileSync(join(p.binDir, "listo"), "#!/bin/sh\necho other\n");
   const log = install(p, { deps: false, build: false, check: false });
   assert.ok(log.some((l) => l.includes("isn't ours")));
   uninstall(p);
-  assert.equal(readFileSync(join(p.binDir, "board"), "utf8"), "#!/bin/sh\necho other\n");
+  assert.equal(readFileSync(join(p.binDir, "listo"), "utf8"), "#!/bin/sh\necho other\n");
 });
 
 test("an older symlink install is upgraded to the wrapper", () => {
   const p = fakeHome();
   mkdirSync(p.binDir, { recursive: true });
-  symlinkSync(join(repo, "src", "cli", "main.ts"), join(p.binDir, "board"));
+  symlinkSync(join(repo, "src", "cli", "main.ts"), join(p.binDir, "listo"));
   install(p, { deps: false, build: false, check: false });
-  assert.ok(lstatSync(join(p.binDir, "board")).isFile());
+  assert.ok(lstatSync(join(p.binDir, "listo")).isFile());
   uninstall(p);
-  assert.ok(!lstatSync(join(p.binDir, "board"), { throwIfNoEntry: false }));
+  assert.ok(!lstatSync(join(p.binDir, "listo"), { throwIfNoEntry: false }));
 });
 
-test("uninstall takes taskboard out of shared workspace.panels, keeping the rest", () => {
+test("uninstall takes listo out of shared workspace.panels, keeping the rest", () => {
   const p = fakeHome();
-  writeFileSync(join(p.appHome, "shared.json"), JSON.stringify({ layout: "main-copy", "workspace.panels": ["files", "changes", "taskboard"] }));
+  writeFileSync(join(p.appHome, "shared.json"), JSON.stringify({ layout: "main-copy", "workspace.panels": ["files", "changes", "listo"] }));
   install(p, { deps: false, build: false, check: false });
   uninstall(p);
   assert.deepEqual(JSON.parse(readFileSync(join(p.appHome, "shared.json"), "utf8")), { layout: "main-copy", "workspace.panels": ["files", "changes"] });
@@ -116,7 +115,7 @@ test("state is saved even when a later step fails; a broken keys.json is a warni
   writeFileSync(join(p.appHome, "keys.json"), "{ not json");
   const log = install(p, { deps: false, build: false, check: false });
   assert.ok(log.some((l) => l.includes("keys.json isn't valid JSON")));
-  const state = JSON.parse(readFileSync(join(p.appHome, "data", "taskboard-install", "state.json"), "utf8"));
+  const state = JSON.parse(readFileSync(join(p.appHome, "data", "listo-install", "state.json"), "utf8"));
   assert.equal(state.layouts.length, 1);
   assert.equal(readFileSync(join(p.appHome, "keys.json"), "utf8"), "{ not json");
   // a failing step: a non-directory where the skills folder must go
@@ -124,7 +123,7 @@ test("state is saved even when a later step fails; a broken keys.json is a warni
   mkdirSync(dirname(q.skillsDir), { recursive: true });
   writeFileSync(q.skillsDir, "not a folder");
   assert.throws(() => install(q, { deps: false, build: false, check: false }));
-  const st = JSON.parse(readFileSync(join(q.appHome, "data", "taskboard-install", "state.json"), "utf8"));
+  const st = JSON.parse(readFileSync(join(q.appHome, "data", "listo-install", "state.json"), "utf8"));
   assert.equal(st.layouts.length, 1, "the layout edit is recorded, so uninstall can undo it");
   uninstall(q);
   assert.deepEqual(panelChildren(q), ["files"]);
@@ -136,4 +135,76 @@ test("install removes the old CLI's .lock file", () => {
   writeFileSync(join(p.appHome, "data", "boards", ".lock"), "");
   install(p, { deps: false, build: false, check: false });
   assert.ok(!existsSync(join(p.appHome, "data", "boards", ".lock")));
+});
+
+test("a machine set up under the old name (taskboard) moves to listo; the old board command only says it was renamed", () => {
+  // A fake repo, so the old build folders install deletes are the test's, not this checkout's.
+  const fakeRepo = mkdtempSync(join(tmpdir(), "tb-repo-"));
+  mkdirSync(join(fakeRepo, "skill", "listo"), { recursive: true });
+  writeFileSync(join(fakeRepo, "skill", "listo", "SKILL.md"), "---\nname: listo\n---\n");
+  mkdirSync(join(fakeRepo, "dist", "mods", "taskboard"), { recursive: true });
+  const p = { ...fakeHome({ global: { [KEY]: "mod.open:taskboard-toggle", "cmd-b": "layout.toggle:sidebar" } }), repo: fakeRepo };
+  // The old install: block, key, shared entries, links, wrapper and state, all under the old names.
+  const layoutFile = join(p.appHome, "layouts", "main-copy.json");
+  const layout = JSON.parse(readFileSync(layoutFile, "utf8"));
+  const stack = layout.children[0].children[0];
+  stack.children.push({ type: "block", id: "taskboard", content: { mod: "taskboard" } });
+  stack.active = "taskboard";
+  writeFileSync(layoutFile, JSON.stringify(layout));
+  writeFileSync(join(p.appHome, "shared.json"), JSON.stringify({ "workspace.panels": ["files", "taskboard"], "taskboard.goto": { board: "x" }, other: 1 }));
+  symlinkSync(join(fakeRepo, "dist", "mods", "taskboard"), join(p.appHome, "mods", "taskboard"));
+  symlinkSync(join(fakeRepo, "dist", "mods", "taskboard-toggle"), join(p.appHome, "mods", "taskboard-toggle"));
+  mkdirSync(p.skillsDir, { recursive: true });
+  symlinkSync(join(fakeRepo, "skill", "taskboard"), join(p.skillsDir, "taskboard"));
+  symlinkSync(join(fakeRepo, "skill", "board"), join(p.skillsDir, "board"));
+  mkdirSync(p.binDir, { recursive: true });
+  writeFileSync(join(p.binDir, "board"), '#!/bin/sh\n# herdr-taskboard: board CLI wrapper (old)\nexec node main.ts "$@"\n', { mode: 0o755 });
+  const oldState = join(p.appHome, "data", "taskboard-install");
+  mkdirSync(oldState, { recursive: true });
+  writeFileSync(
+    join(oldState, "state.json"),
+    JSON.stringify({ links: [join(p.binDir, "board"), join(p.skillsDir, "board")], layouts: [layoutFile], key: true }),
+  );
+
+  install(p, { deps: false, build: false, check: false });
+
+  const after = JSON.parse(readFileSync(layoutFile, "utf8")).children[0].children[0];
+  assert.deepEqual(
+    after.children.map((c: { id: string }) => c.id),
+    ["files", "listo"],
+  );
+  assert.equal(after.active, "listo");
+  assert.equal(after.children[1].content.mod, "listo");
+  const keys = JSON.parse(readFileSync(join(p.appHome, "keys.json"), "utf8"));
+  assert.equal(keys.global[KEY], KEY_ACTION);
+  const shared = JSON.parse(readFileSync(join(p.appHome, "shared.json"), "utf8"));
+  assert.deepEqual(shared, { "workspace.panels": ["files", "listo"], other: 1 });
+  for (const gone of [
+    join(p.appHome, "mods", "taskboard"),
+    join(p.appHome, "mods", "taskboard-toggle"),
+    join(p.skillsDir, "taskboard"),
+    join(p.skillsDir, "board"),
+  ])
+    assert.ok(!lstatSync(gone, { throwIfNoEntry: false }), `${gone} should be gone`);
+  assert.ok(!existsSync(oldState), "old state folder moved");
+  assert.ok(!existsSync(join(fakeRepo, "dist", "mods", "taskboard")), "old build removed");
+  const state = JSON.parse(readFileSync(join(p.appHome, "data", "listo-install", "state.json"), "utf8"));
+  assert.equal(state.key, true);
+  assert.ok(!state.links.includes(join(p.binDir, "board")));
+
+  const stub = spawnSync(join(p.binDir, "board"), ["task", "add", "x"], { encoding: "utf8" });
+  assert.equal(stub.status, 1);
+  assert.equal(stub.stderr.trim(), "board was renamed to listo: run `listo task add x`");
+  assert.ok(readFileSync(join(p.binDir, "board"), "utf8").includes(STUB_MARK));
+
+  const second = install(p, { deps: false, build: false, check: false });
+  assert.ok(
+    second.every((l) => !l.startsWith("~") && !l.startsWith("+")),
+    `second run changed something:\n${second.join("\n")}`,
+  );
+
+  uninstall(p);
+  assert.ok(!lstatSync(join(p.binDir, "board"), { throwIfNoEntry: false }), "uninstall removes the notice");
+  assert.ok(!lstatSync(join(p.binDir, "listo"), { throwIfNoEntry: false }));
+  assert.equal(JSON.parse(readFileSync(join(p.appHome, "keys.json"), "utf8")).global[KEY], undefined);
 });

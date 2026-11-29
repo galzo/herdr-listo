@@ -3,7 +3,7 @@
 // "N more (show all)", which spreads out inline), DONE folded. DOING, BLOCKED and UP NEXT rows end
 // in a warning-coloured `?N` while the task has open questions. A task that is the current task of
 // another tab bound to this board carries a dim "◆ <tab>" tag. Everything comes from boardSummary,
-// like `board view`.
+// like `listo view`.
 import { div, type Context, type NativeElement } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { type Board, isClosed } from "../../domain/model.ts";
@@ -206,7 +206,7 @@ export function listRows(h: Host, board: Board): Row[] {
     rows.push({
       key: "empty",
       selectable: false,
-      el: () => hint(t, 'No tasks yet: board task add "title"').py(4),
+      el: () => hint(t, 'No tasks yet: listo task add "title"').py(4),
     });
   return rows;
 }

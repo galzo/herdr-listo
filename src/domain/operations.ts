@@ -217,7 +217,7 @@ export function addLink(board: Board, id: string, link: { kind: string; key?: st
   });
 }
 
-/** Removes link n (1-based, in the order `board view <task>` lists them). */
+/** Removes link n (1-based, in the order `listo view <task>` lists them). */
 export function removeLink(board: Board, id: string, n: number): Op {
   return editTask(board, id, (t) => {
     const e = itemError("link", t.links, id, n);
@@ -348,7 +348,7 @@ export function renameDecision(board: Board, id: string, n: number, text: string
   });
 }
 
-/** Removes decision n (1-based, oldest first, as `board view <task>` lists them). */
+/** Removes decision n (1-based, oldest first, as `listo view <task>` lists them). */
 export function removeDecision(board: Board, id: string, n: number): Op {
   return editTask(board, id, (t) => {
     const e = itemError("decision", t.decisions, id, n);

@@ -6,7 +6,7 @@ import { type Board, type Bindings, type Result, err, isPlainObject, validateBin
 import { migrateBoard } from "./migrations.ts";
 import { boardProgress } from "./boardSummary.ts";
 
-/** One board in a list of boards (`board list`, the panel's picker). */
+/** One board in a list of boards (`listo list`, the panel's picker). */
 export interface BoardListing {
   id: string;
   title: string;

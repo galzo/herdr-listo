@@ -11,7 +11,7 @@
 // a missing CLI never makes it spin.
 import { NO_BOARD } from "../../../shared/names.ts";
 
-/** Whether `board tab unbind --tab <id>` left the tab unbound: it worked, or the tab already had no
+/** Whether `listo tab unbind --tab <id>` left the tab unbound: it worked, or the tab already had no
  *  board (the CLI's NO_BOARD error). */
 export function unbindSucceeded(r: { code: number; stderr: string }): boolean {
   return r.code === 0 || r.stderr.includes(NO_BOARD);
@@ -20,7 +20,7 @@ export function unbindSucceeded(r: { code: number; stderr: string }): boolean {
 export interface ForgetDeps {
   graceMs: number;
   now(): number;
-  /** Runs `board tab unbind --tab <id>`; true when done or the tab already has no board. */
+  /** Runs `listo tab unbind --tab <id>`; true when done or the tab already has no board. */
   unbind(id: string): Promise<boolean>;
   /** Asks the panel to look again: it calls observe() with fresh facts and returns true, or returns
    *  false when it can't tell (Herdr still loading), and then nothing is unbound yet. */

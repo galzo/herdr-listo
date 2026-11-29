@@ -1,4 +1,4 @@
-// The ▾ picker: lists boards; picking one runs `board tab bind <board-id> --tab <this tab>`.
+// The ▾ picker: lists boards; picking one runs `listo tab bind <board-id> --tab <this tab>`.
 // An unbound tab shows it in place of the list.
 import { div } from "gpui-kit";
 import type { Context } from "gpui-kit";
@@ -48,7 +48,7 @@ export function pickerRows(t: Theme, snap: Snapshot, tab: PickerTab, close: (cx:
     rows.push({
       key: "no-boards",
       selectable: false,
-      el: () => hint(t, 'No boards yet. In a terminal: board create <board-id> "title"').py(4),
+      el: () => hint(t, 'No boards yet. In a terminal: listo create <board-id> "title"').py(4),
     });
   for (const [id, why] of snap.errors)
     rows.push({ key: `err-${id}`, selectable: false, el: () => div().px(10).text_size(11).text_color(t.blocked).child(`${id}: ${why}`) });

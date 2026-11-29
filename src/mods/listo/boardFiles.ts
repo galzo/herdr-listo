@@ -1,4 +1,4 @@
-// Reads board + bindings JSON (never writes them: every change goes through the `board` CLI).
+// Reads board + bindings JSON (never writes them: every change goes through the `listo` CLI).
 // The CLI replaces files atomically, so a read always sees a whole file. The text → board and
 // bindings rules are the CLI's own (domain/boardFile.ts); this file only does the reading.
 import { appHome, readTextFile } from "herdr";

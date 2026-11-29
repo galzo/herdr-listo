@@ -15,7 +15,7 @@ export interface CurrentView {
   others: Map<string, string[]>;
 }
 
-/** What a view for tab `tabId` (null: the full view) shows of `board`'s current tasks. */
+/** What a view for tab `tabId` (null: the full view) shows of `listo`'s current tasks. */
 export function currentView(board: Board, bindings: Bindings, tabId: string | null): CurrentView {
   const binding = tabId !== null ? bindings[tabId] : undefined;
   return {

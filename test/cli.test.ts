@@ -30,8 +30,8 @@ const hcDir = fakeHc({
 let env: NodeJS.ProcessEnv;
 beforeEach(() => {
   env = {
-    TASKBOARD_DIR: mkdtempSync(join(tmpdir(), "tb-cli-")),
-    TASKBOARD_TODAY: "2026-11-16",
+    LISTO_DIR: mkdtempSync(join(tmpdir(), "tb-cli-")),
+    LISTO_TODAY: "2026-11-16",
     PATH: `${hcDir}:${appDir}:${process.env.PATH}`,
   };
 });
@@ -39,7 +39,7 @@ beforeEach(() => {
 /** Runs one command; asserts exit code; returns stdout (or stderr when failing). */
 async function b(cmd: string[], code = 0, extraEnv: NodeJS.ProcessEnv = {}): Promise<string> {
   const r = await run(cmd, { ...env, ...extraEnv });
-  assert.equal(r.code, code, `board ${cmd.join(" ")} → exit ${r.code}\nstdout: ${r.stdout}\nstderr: ${r.stderr}`);
+  assert.equal(r.code, code, `listo ${cmd.join(" ")} → exit ${r.code}\nstdout: ${r.stdout}\nstderr: ${r.stderr}`);
   return code === 0 ? r.stdout : r.stderr;
 }
 const app = (...cmd: string[]) => ["--board", "app", ...cmd];
@@ -52,14 +52,14 @@ async function seed() {
 
 describe("boards", () => {
   test("create / list / archive", async () => {
-    assert.equal(await b(["list"]), 'no boards yet: board create <board-id> "title"');
+    assert.equal(await b(["boards"]), 'no boards yet: listo create <board-id> "title"');
     assert.equal(await b(["create", "app", "My App"]), '✓ app · board "My App" created');
     assert.equal(await b(["create", "app", "again"], 1), '✗ board "app" already exists');
     assert.equal(await b(["create", "Bad", "x"], 1), '✗ bad board-id "Bad": use lowercase letters, digits, - or _ (e.g. my-app)');
-    assert.equal(await b(["list"]), "app  My App  0/0");
+    assert.equal(await b(["boards"]), "app  My App  0/0");
     await b(["tab", "bind", "app"], 0, { HC_TERMINAL_ID: "t4" });
     assert.equal(await b(["archive", "app"]), "✓ app · archived (1 tab binding removed)");
-    assert.equal(await b(["list"]), 'no boards yet: board create <board-id> "title"');
+    assert.equal(await b(["boards"]), 'no boards yet: listo create <board-id> "title"');
     assert.match(await b(app("view"), 1), /board "app" is archived/);
   });
 
@@ -70,7 +70,7 @@ describe("boards", () => {
     assert.equal(await b(app("rename", " "), 1), "✗ title is empty");
   });
 
-  test("the board list goes under an error only when the board doesn't exist", async () => {
+  test("thelist goes under an error only when the board doesn't exist", async () => {
     await seed();
     await b(["create", "old", "Old"]);
     await b(["archive", "old"]);
@@ -133,7 +133,7 @@ describe("tasks", () => {
     await b(["tab", "set-current-task", "7", "--tab", T1]);
     await b(["tab", "set-current-task", "7", "--tab", T2]);
     assert.equal(await b(app("task", "remove", "7")), "✗ 7 · removed (0 tasks left; was current in 2 tabs)");
-    const saved = JSON.parse(readFileSync(join(env.TASKBOARD_DIR!, "bindings.json"), "utf8"));
+    const saved = JSON.parse(readFileSync(join(env.LISTO_DIR!, "bindings.json"), "utf8"));
     assert.equal(saved[T1].current_task_id, null);
     assert.equal(saved[T2].current_task_id, null);
   });
@@ -153,7 +153,7 @@ describe("tasks", () => {
 
   test("a bad task-id says the rule; an old long id gets the renumbering hint", async () => {
     assert.match(await b(app("task", "add", "sign-up", "x"), 1), /^✗ bad task-id "sign-up": up to 4 characters/);
-    const hint = '"pentest" isn\'t a task id any more: ids are short now (e.g. 12, 3a, B2); long ones were renumbered, see board view';
+    const hint = '"pentest" isn\'t a task id any more: ids are short now (e.g. 12, 3a, B2); long ones were renumbered, see listo view';
     assert.equal(await b(app("view", "pentest"), 1), `✗ ${hint}`);
     assert.equal(await b(app("step", "add", "pentest", "x"), 1), `✗ ${hint}`);
     assert.equal(await b(app("task", "move", "7", "--after", "pentest"), 1), `✗ ${hint}`);
@@ -282,14 +282,14 @@ describe("reads", () => {
         text.indexOf(head) + 1,
         text.findIndex((l, i) => i > text.indexOf(head) && !l.startsWith("  ")),
       );
-    assert.deepEqual(section(cut, "DOING"), [...ids(1, 9).map((id) => `  ${id} Task ${id}`), "  10 Task 10   +2 more (board view --all)"]);
+    assert.deepEqual(section(cut, "DOING"), [...ids(1, 9).map((id) => `  ${id} Task ${id}`), "  10 Task 10   +2 more (listo view --all)"]);
     assert.deepEqual(
       section(cut, "BLOCKED"),
       ids(13, 11).map((id) => `  ${id} Task ${id} · r${id}`),
       "11: all, no more",
     );
     assert.equal(section(cut, "UP NEXT").length, 10);
-    assert.equal(section(cut, "UP NEXT").at(-1), "  33 Task 33   +15 more (board view --all)");
+    assert.equal(section(cut, "UP NEXT").at(-1), "  33 Task 33   +15 more (listo view --all)");
     assert.deepEqual(cut.slice(-2), ["DONE (1): 49", "DROPPED (1): 50"]);
 
     const all = (await b(app("view", "--all"))).split("\n");
@@ -302,19 +302,19 @@ describe("reads", () => {
     assert.deepEqual(all.slice(-4), ["DONE (1)", "  49 Task 49", "DROPPED (1)", "  50 Task 50 · no need"]);
     assert.equal(await b(["--all", ...app("view")]), all.join("\n"), "--all before the command");
 
-    assert.match(await b(app("view", "7", "--all"), 2), /--all is for the whole board.*usage: board view \[<task-id> \| --all\]/);
-    assert.match(await b(app("context", "--all"), 2), /board context has no --all/);
-    assert.match(await b(app("context")), /\+15 more \(board view --all\)/, "context keeps the cut view");
+    assert.match(await b(app("view", "7", "--all"), 2), /--all is for the whole board.*usage: listo view \[<task-id> \| --all\]/);
+    assert.match(await b(app("context", "--all"), 2), /listo context has no --all/);
+    assert.match(await b(app("context")), /\+15 more \(listo view --all\)/, "context keeps the cut view");
   });
 
-  test("context: board + task + guide when bound; the reason + board list when not; always exit 0", async () => {
+  test("context: board + task + guide when bound; the reason + listo boards when not; always exit 0", async () => {
     await seed();
     const ok = await b(app("context", "7"));
     assert.match(ok, /^My App \(app\)/);
     assert.match(ok, /\n7 · Dependency baseline {2}\[todo\]/);
     assert.match(ok, /WHEN TO UPDATE THE BOARD/);
     const unbound = await b(["context"], 0, { HC_TERMINAL_ID: "t5" });
-    assert.match(unbound, /^✗ this tab \("scratch"\) has no board: run `board tab bind <board-id>`\n {2}boards: app/);
+    assert.match(unbound, /^✗ this tab \("scratch"\) has no board: run `listo tab bind <board-id>`\n {2}boards: app/);
     assert.match(unbound, /WHEN TO UPDATE THE BOARD/);
     assert.match(await b(app("context", "99")), /✗ no task "99" in app/);
   });
@@ -327,10 +327,10 @@ describe("reads", () => {
 });
 
 describe("board selection and tabs", () => {
-  test("BOARD env, tab binding, and the unbound/outside errors with the board list", async () => {
+  test("LISTO_BOARD env, tab binding, and the unbound/outside errors with thelist", async () => {
     await seed();
-    assert.match(await b(["view"], 0, { BOARD: "app" }), /^My App/);
-    assert.equal(await b(["view"], 1, { HC_TERMINAL_ID: "t4" }), '✗ this tab ("api work") has no board: run `board tab bind <board-id>`\n  boards: app');
+    assert.match(await b(["view"], 0, { LISTO_BOARD: "app" }), /^My App/);
+    assert.equal(await b(["view"], 1, { HC_TERMINAL_ID: "t4" }), '✗ this tab ("api work") has no board: run `listo tab bind <board-id>`\n  boards: app');
     assert.equal(await b(["view"], 1), "✗ no board selected: pass --board <board-id> or set BOARD (outside Herdr there is no tab binding)\n  boards: app");
     assert.equal(await b(["tab", "bind", "app"], 0, { HC_TERMINAL_ID: "t4" }), '✓ tab "api work" → app');
     assert.match(await b(["view"], 0, { HC_TERMINAL_ID: "t4" }), /^My App/);
@@ -352,7 +352,7 @@ describe("board selection and tabs", () => {
     await b(["tab", "bind", "app", "--tab", T1]);
     await b(["tab", "bind", "app", "--tab", T2]);
     assert.equal(await b(["tab", "unbind", "--all", "app"]), "✓ 2 tabs unbound from app");
-    assert.equal(await b(["tab", "list"]), "no tab bindings: board tab bind <board-id>");
+    assert.equal(await b(["tab", "list"]), "no tab bindings: listo tab bind <board-id>");
     assert.match(await b(["tab", "bind", "nope", "--tab", T1], 1), /no board "nope"\n {2}boards: app, other/);
   });
 
@@ -386,7 +386,7 @@ describe("current task per tab (Q21)", () => {
   });
 
   /** What set-current-task appends for a task that isn't started yet. */
-  const STILL_TODO = (id: string) => ` (still todo: \`board task set-status ${id} doing\` when you start it)`;
+  const STILL_TODO = (id: string) => ` (still todo: \`listo task set-status ${id} doing\` when you start it)`;
 
   test("set-current-task on a task already doing: no reminder", async () => {
     await b(app("task", "set-status", "7", "doing"));
@@ -404,27 +404,12 @@ describe("current task per tab (Q21)", () => {
   });
 
   test("errors: unbound tab, outside Herdr without --tab, unknown task (named with the board)", async () => {
-    assert.equal(await b(["tab", "set-current-task", "7"], 1, t5), "✗ this tab has no board: run `board tab bind <board-id>` first");
-    assert.equal(await b(["tab", "set-current-task", "7", "--tab", "nope"], 1), '✗ tab "nope" has no board: run `board tab bind <board-id> --tab <tab>` first');
+    assert.equal(await b(["tab", "set-current-task", "7"], 1, t5), "✗ this tab has no board: run `listo tab bind <board-id>` first");
+    assert.equal(await b(["tab", "set-current-task", "7", "--tab", "nope"], 1), '✗ tab "nope" has no board: run `listo tab bind <board-id> --tab <tab>` first');
     assert.match(await b(["tab", "set-current-task", "7"], 2), /not in a Herdr terminal: pass --tab <tab-id-or-name>/);
     assert.match(await b(["tab", "clear-current-task"], 2), /not in a Herdr terminal/);
     assert.equal(await b(["tab", "set-current-task", "99"], 1, t4), '✗ no task "99" in app');
-    assert.match(await b(["tab", "set-current-task"], 2), /usage: board tab set-current-task <task-id>/);
-  });
-
-  test("board focus: a deprecated alias for this tab, with a note; --clear still works", async () => {
-    assert.equal(await b(["focus", "7"], 0, t4), `▶ task 7 is now this tab's current task${STILL_TODO("7")} (board focus is now board tab set-current-task)`);
-    assert.match(await b(["tab", "list"]), /▶ 7/);
-    assert.equal(
-      await b(app("focus", "9"), 0, t4),
-      `▶ task 9 is now this tab's current task${STILL_TODO("9")} (board focus is now board tab set-current-task)`,
-    );
-    assert.equal(await b(["focus", "--clear"], 0, t4), "▶ this tab has no current task (board focus --clear is now board tab clear-current-task)");
-    await b(["create", "other", "Other"]);
-    assert.match(await b(["--board", "other", "focus", "7"], 1, t4), /this tab works on app, not other/);
-    assert.match(await b(app("focus", "7"), 2), /not in a Herdr terminal: board focus sets this tab's current task/);
-    assert.match(await b(["focus"], 2, t4), /board focus <task-id> \| --clear/);
-    assert.match(await b(["focus", "7", "--clear"], 2, t4), /board focus <task-id> \| --clear/);
+    assert.match(await b(["tab", "set-current-task"], 2), /usage: listo tab set-current-task <task-id>/);
   });
 
   test("set-status doing does not set the current task", async () => {
@@ -432,7 +417,7 @@ describe("current task per tab (Q21)", () => {
     assert.equal(await b(["tab", "list"]), "api work → app   (tabA)");
   });
 
-  test("board view: this tab's CURRENT TASK, other tabs tagged ◆; outside a tab only the tags", async () => {
+  test("listo view: this tab's CURRENT TASK, other tabs tagged ◆; outside a tab only the tags", async () => {
     await b(["tab", "bind", "app", "--tab", T1, "--tab-name", "auth work"]);
     await b(["tab", "set-current-task", "7"], 0, t4);
     await b(["tab", "set-current-task", "B2", "--tab", T1]);
@@ -447,18 +432,18 @@ describe("current task per tab (Q21)", () => {
     assert.match(await b(app("view", "7"), 0, t4), /^7 · Dependency baseline {2}\[todo\] {2}▶ current$/m);
     assert.match(await b(app("view", "7")), /^7 · Dependency baseline {2}\[todo\] {2}◆ api work$/m);
     await b(["tab", "clear-current-task"], 0, t4);
-    assert.match(await b(["view"], 0, t4), /CURRENT TASK\n {2}\(none: board tab set-current-task <task-id>\)/);
+    assert.match(await b(["view"], 0, t4), /CURRENT TASK\n {2}\(none: listo tab set-current-task <task-id>\)/);
   });
 
   test("a done current task suggests the next with set-current-task", async () => {
     await b(app("task", "add", "8", "Next one"));
     await b(["tab", "set-current-task", "7"], 0, t4);
     await b(app("task", "set-status", "7", "done"));
-    assert.match(await b(["view"], 0, t4), /▶ 7 Dependency baseline \[done\]\n {2}done: board tab set-current-task 9 \(or board tab clear-current-task\)/);
+    assert.match(await b(["view"], 0, t4), /▶ 7 Dependency baseline \[done\]\n {2}done: listo tab set-current-task 9 \(or listo tab clear-current-task\)/);
   });
 
   test("a dangling current task (hand-edited bindings) reads as none everywhere", async () => {
-    const file = join(env.TASKBOARD_DIR!, "bindings.json");
+    const file = join(env.LISTO_DIR!, "bindings.json");
     const saved = JSON.parse(readFileSync(file, "utf8"));
     saved.tabA.current_task_id = "42";
     writeFileSync(file, JSON.stringify(saved));
@@ -468,7 +453,7 @@ describe("current task per tab (Q21)", () => {
   });
 
   test("bindings without current_task_id (older files) read as none; re-binding the same board keeps it, another board clears it", async () => {
-    const file = join(env.TASKBOARD_DIR!, "bindings.json");
+    const file = join(env.LISTO_DIR!, "bindings.json");
     writeFileSync(file, JSON.stringify({ tabA: { board: "app", tab_name: "api work", bound_at: "2026-11-01T00:00:00Z" } }));
     assert.equal(await b(["tab", "list"]), "api work → app   (tabA)");
     await b(["tab", "set-current-task", "7"], 0, t4);
@@ -480,10 +465,10 @@ describe("current task per tab (Q21)", () => {
   });
 });
 
-describe("format 3 → 5 (short task-ids, then no board focus)", () => {
+describe("format 3 → 5 (short task-ids, then no board-level focus)", () => {
   test("a read shows the renumbered ids and leaves the file alone; the next write saves them", async () => {
     await seed();
-    const file = join(env.TASKBOARD_DIR!, "app.json");
+    const file = join(env.LISTO_DIR!, "app.json");
     const v3 = JSON.parse(readFileSync(file, "utf8"));
     v3.format_version = 3;
     v3.tasks[0].id = "pentest";
@@ -500,21 +485,21 @@ describe("format 3 → 5 (short task-ids, then no board focus)", () => {
       saved.tasks.map((t: { id: string }) => t.id),
       ["D1", "9"],
     );
-    assert.ok(!("focusTaskId" in saved), "4 → 5 dropped the board focus");
+    assert.ok(!("focusTaskId" in saved), "4 → 5 dropped thefocus");
   });
 });
 
 describe("usage", () => {
-  test("every route's usage (what --help prints) appears in board guide; view is the one three-line entry", () => {
+  test("every route's usage (what --help prints) appears in listo guide; view is the one three-line entry", () => {
     const guide = COMMANDS.split("\n")
-      .filter((l) => l.startsWith("board "))
+      .filter((l) => l.startsWith("listo "))
       .map((l) => l.split(" #")[0]!.replace(/\s+/g, " ").trim());
     for (const [name, route] of Object.entries(ROUTES)) {
       if (name === "view") {
-        for (const l of ["board view", "board view <task-id>", "board view --all"]) assert.ok(guide.includes(l), `view's line "${l}"`);
+        for (const l of ["listo view", "listo view <task-id>", "listo view --all"]) assert.ok(guide.includes(l), `view's line "${l}"`);
         continue;
       }
-      assert.ok(guide.includes(route.usage.replace(/\s+/g, " ")), `board ${name}: "${route.usage}" isn't in board guide`);
+      assert.ok(guide.includes(route.usage.replace(/\s+/g, " ")), `listo ${name}: "${route.usage}" isn't in listo guide`);
     }
   });
 
@@ -523,11 +508,11 @@ describe("usage", () => {
     assert.match(await b(["--help"]), /^usage: board/);
     assert.match(
       await b(["task", "add", "--help"]),
-      /^usage: board task add \[<task-id>\] "title" \[--after <task-id>\]\n {2}a new <task-id> is up to 4 characters/,
+      /^usage: listo task add \[<task-id>\] "title" \[--after <task-id>\]\n {2}a new <task-id> is up to 4 characters/,
     );
-    assert.match(await b(["task", "set-id", "--help"]), /^usage: board task set-id <task-id> <new-task-id>\n {2}a new <task-id> is .*18\.1/);
-    assert.equal((await b(["task", "--help"])).match(/a new <task-id> is/g)?.length, 1, "board task --help: the note once");
-    assert.equal(await b(["view", "-h"]), "usage: board view [<task-id> | --all]");
+    assert.match(await b(["task", "set-id", "--help"]), /^usage: listo task set-id <task-id> <new-task-id>\n {2}a new <task-id> is .*18\.1/);
+    assert.equal((await b(["task", "--help"])).match(/a new <task-id> is/g)?.length, 1, "listo task --help: the note once");
+    assert.equal(await b(["view", "-h"]), "usage: listo view [<task-id> | --all]");
     assert.equal(await b(app("note", "add", "7", "-h")), "✎ 7 · note added");
     assert.equal(await b(app("note", "add", "7", "--help")), "✎ 7 · note added");
     assert.match(await b(app("view", "7")), /NOTES\n {2}-h\n {2}\n {2}--help/);
@@ -535,7 +520,7 @@ describe("usage", () => {
 
   test("--board only on commands that act on a board; never empty; values may start with -- via =", async () => {
     await seed();
-    assert.match(await b(["list", "--board", "app"], 2), /board list doesn't act on a selected board/);
+    assert.match(await b(["boards", "--board", "app"], 2), /listo boards doesn't act on a selected board/);
     assert.match(await b(["tab", "list", "--board", "app"], 2), /takes no --board/);
     assert.match(await b(["view", "--board="], 2), /--board needs a board-id/);
     assert.equal(await b(app("rename", "App 2")), "✓ app · renamed: App 2");
@@ -543,10 +528,10 @@ describe("usage", () => {
   });
 
   test("errors exit 2: unknown command, missing verb, wrong arity, unknown flag, flag without value", async () => {
-    assert.match(await b(["frob"], 2), /unknown command "board frob"/);
-    assert.match(await b(["task"], 2), /board task needs a verb: add, move/);
-    assert.match(await b(["step", "check", "7"], 2), /usage: board step check <task-id> <step-number>/);
-    assert.match(await b(app("step", "add", "7", "x", "--after", "1"), 2), /board step add has no --after/);
+    assert.match(await b(["frob"], 2), /unknown command "listo frob"/);
+    assert.match(await b(["task"], 2), /listo task needs a verb: add, move/);
+    assert.match(await b(["step", "check", "7"], 2), /usage: listo step check <task-id> <step-number>/);
+    assert.match(await b(app("step", "add", "7", "x", "--after", "1"), 2), /listo step add has no --after/);
     assert.match(await b(app("task", "set-status", "7", "blocked", "--reason"), 2), /--reason needs a value/);
   });
 });
@@ -563,7 +548,7 @@ describe("the real executable", () => {
     r = spawnSync(process.execPath, [MAIN, "--board", "app", "task", "rename", "7", "x"], { env: e, encoding: "utf8" });
     assert.equal(r.status, 1);
     assert.equal(r.stderr, '✗ no task "7"\n');
-    assert.ok(existsSync(join(env.TASKBOARD_DIR!, "app.json")));
-    assert.equal(JSON.parse(readFileSync(join(env.TASKBOARD_DIR!, "app.json"), "utf8")).format_version, 5);
+    assert.ok(existsSync(join(env.LISTO_DIR!, "app.json")));
+    assert.equal(JSON.parse(readFileSync(join(env.LISTO_DIR!, "app.json"), "utf8")).format_version, 5);
   });
 });

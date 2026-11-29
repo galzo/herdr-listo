@@ -170,7 +170,7 @@ export function headerBar(t: Theme): NativeElement {
 }
 
 /** How a step or question row is drawn. The panel: compact, one line for steps. The full view:
- *  larger text, wraps. Steps are numbered in both (the number `board step check` takes). */
+ *  larger text, wraps. Steps are numbered in both (the number `listo step check` takes). */
 export interface ItemRowOpts {
   textSize: number;
   /** Cut the text to one line with "…" (default: it wraps). */

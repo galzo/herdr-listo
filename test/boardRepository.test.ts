@@ -79,7 +79,7 @@ describe("boardRepository", () => {
     writeFileSync(join(dir, "bad.json"), "{ nope");
     fails(await repo.load("bad"), /not valid JSON/);
     writeFileSync(join(dir, "new.json"), JSON.stringify({ ...emptyBoard("new", "N"), format_version: 9 }));
-    fails(await repo.load("new"), /newer than this board CLI/);
+    fails(await repo.load("new"), /newer than this listo CLI/);
     writeFileSync(join(dir, "other.json"), JSON.stringify(emptyBoard("x", "X")));
     fails(await repo.load("other"), /says its id is "x"/);
   });

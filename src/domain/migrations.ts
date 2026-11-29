@@ -69,7 +69,7 @@ export function runMigrations(raw: unknown, migrations: Record<number, Migration
   let obj: Raw = raw;
   let v = obj.format_version;
   if (typeof v !== "number" || !Number.isInteger(v) || v < 1) return err("board file has no format_version");
-  if (v > target) return err(`board file is format ${v}, newer than this board CLI understands (${target}): update herdr-taskboard`);
+  if (v > target) return err(`board file is format ${v}, newer than this listo CLI understands (${target}): update listo`);
   while (v < target) {
     const step = migrations[v];
     if (!step) return err(`no migration from format ${v}`);

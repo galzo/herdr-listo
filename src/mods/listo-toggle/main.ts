@@ -1,5 +1,5 @@
 // cmd-shift-b: show the Board in Herdr's right panel, or hide the panel when the Board already
-// shows there. Bound in keys.json as "mod.open:taskboard-toggle"; opens as a 2×2 invisible
+// shows there. Bound in keys.json as "mod.open:listo-toggle"; opens as a 2×2 invisible
 // window, acts, and closes itself (the same way gitview-sidebar's cmd-shift-g works). Draws nothing.
 import { View, div, type AsyncContext, type NativeElement } from "gpui-kit";
 import { closeOverlay, layout, notify, props, run } from "herdr";
@@ -14,7 +14,7 @@ export default class TaskboardToggle extends View {
       try {
         const s = boardSlot(layout() as LayoutNode);
         if (!s) {
-          notify({ title: "Board", body: "This layout has no Board panel (run npm run install:local in herdr-taskboard).", level: "warning" });
+          notify({ title: "Listo", body: "This layout has no Listo panel (run npm run install:local in herdr-listo).", level: "warning" });
           return;
         }
         if (s.shown) {

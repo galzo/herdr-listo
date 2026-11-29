@@ -4,13 +4,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { moveSel, clampSel, neighbourTask } from "../src/mods/taskboard/logic/rows.ts";
-import { isRelevant } from "../src/mods/taskboard/logic/relevance.ts";
-import { handleKey, type Nav } from "../src/mods/taskboard/logic/keys.ts";
-import { argvFor, type PanelAction } from "../src/mods/taskboard/logic/argv.ts";
-import { ForgetQueue, unbindSucceeded } from "../src/mods/taskboard/logic/forgetQueue.ts";
-import { clampMarkdown, descriptionView } from "../src/mods/taskboard/logic/clamp.ts";
-import { openCount, placeQuestions, questionBadge, questionsFold, splitQuestions } from "../src/mods/taskboard/logic/questions.ts";
+import { moveSel, clampSel, neighbourTask } from "../src/mods/listo/logic/rows.ts";
+import { isRelevant } from "../src/mods/listo/logic/relevance.ts";
+import { handleKey, type Nav } from "../src/mods/listo/logic/keys.ts";
+import { argvFor, type PanelAction } from "../src/mods/listo/logic/argv.ts";
+import { ForgetQueue, unbindSucceeded } from "../src/mods/listo/logic/forgetQueue.ts";
+import { clampMarkdown, descriptionView } from "../src/mods/listo/logic/clamp.ts";
+import { openCount, placeQuestions, questionBadge, questionsFold, splitQuestions } from "../src/mods/listo/logic/questions.ts";
 import {
   OPEN_BY_DEFAULT,
   TASK_FOLDS,
@@ -26,11 +26,11 @@ import {
   toggleFold,
   togglePicker,
   type FoldKey,
-} from "../src/mods/taskboard/logic/panelState.ts";
-import { parseGoto, parseProps } from "../src/mods/taskboard/logic/props.ts";
-import { TAB_TAG_MAX, currentView, shortTabName, tabTags } from "../src/mods/taskboard/logic/currentTask.ts";
+} from "../src/mods/listo/logic/panelState.ts";
+import { parseGoto, parseProps } from "../src/mods/listo/logic/props.ts";
+import { TAB_TAG_MAX, currentView, shortTabName, tabTags } from "../src/mods/listo/logic/currentTask.ts";
 import { emptyBoard, emptyTask, type Bindings } from "../src/domain/model.ts";
-import { idColumnPx } from "../src/mods/taskboard/logic/sizes.ts";
+import { idColumnPx } from "../src/mods/listo/logic/sizes.ts";
 import { parse } from "../src/cli/router.ts";
 import { run } from "../src/cli/main.ts";
 
@@ -219,9 +219,9 @@ describe("ForgetQueue (fake clock)", () => {
   });
 });
 
-test("unbindSucceeded: the real `board tab unbind` on a tab with no board counts as done", async () => {
+test("unbindSucceeded: the real `listo tab unbind` on a tab with no board counts as done", async () => {
   const dir = mkdtempSync(join(tmpdir(), "tb-forget-"));
-  const env = { HERDR_APP_HOME: dir, TASKBOARD_DIR: join(dir, "boards") };
+  const env = { HERDR_APP_HOME: dir, LISTO_DIR: join(dir, "boards") };
   const r = await run(argvFor({ kind: "unbind", tab: "tbaaaa0000aaaa" }), env);
   assert.notEqual(r.code, 0, r.stdout);
   assert.ok(unbindSucceeded({ code: r.code, stderr: r.stderr }), r.stderr);

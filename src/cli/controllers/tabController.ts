@@ -22,7 +22,7 @@ function resolveTab(bindings: Bindings, ref: string): string {
   const byName = Object.entries(bindings).filter(([, b]) => b.tab_name === ref);
   const [only, ...others] = byName;
   if (only && others.length === 0) return only[0];
-  if (byName.length > 1) throw new CliError(`several tabs are named "${ref}": use the tab id (board tab list)`);
+  if (byName.length > 1) throw new CliError(`several tabs are named "${ref}": use the tab id (listo tab list)`);
   return ref;
 }
 
@@ -73,7 +73,7 @@ export async function unbind(ctx: Ctx, a: Args): Promise<string> {
 /** Each tab: its board, its current task (▶, when set and still on the board), its id. */
 export async function list(ctx: Ctx): Promise<string> {
   const all = Object.entries(await ctx.bindings.all());
-  if (all.length === 0) return "no tab bindings: board tab bind <board-id>";
+  if (all.length === 0) return "no tab bindings: listo tab bind <board-id>";
   const boards = new Map(await Promise.all([...new Set(all.map(([, b]) => b.board))].map(async (id) => [id, await ctx.repo.load(id)] as const)));
   const current = (b: Binding) => {
     const r = boards.get(b.board);
@@ -97,7 +97,7 @@ export async function changeCurrentTask(ctx: Ctx, tabRef: string | undefined, ta
   if (r.ok) return r.value;
   if (r.code === "no-binding") {
     const who = tabRef !== undefined ? `tab "${tabRef}"` : "this tab";
-    throw new CliError(`${who} ${NO_BOARD}: run \`board tab bind <board-id>${tabRef !== undefined ? " --tab <tab>" : ""}\` first`);
+    throw new CliError(`${who} ${NO_BOARD}: run \`listo tab bind <board-id>${tabRef !== undefined ? " --tab <tab>" : ""}\` first`);
   }
   throw loadError(r);
 }

@@ -1,6 +1,6 @@
-// Every click → the `board` CLI. The panel never writes files itself; the CLI does, and the folder
+// Every click → the `listo` CLI. The panel never writes files itself; the CLI does, and the folder
 // watch brings the change back to every view. Argument lists come from argvFor (logic/argv.ts).
-// The CLI is run by its installed path, so it works whatever PATH Herdr's exec has; plain `board`
+// The CLI is run by its installed path, so it works whatever PATH Herdr's exec has; plain `listo`
 // is the fallback when that path can't start.
 import { exec, home, notify, type ExecResult } from "herdr";
 import type { Status } from "../../domain/model.ts";
@@ -12,9 +12,9 @@ const CLI_TIMEOUT_MS = 15_000;
 
 async function runBoard(args: string[]): Promise<ExecResult> {
   try {
-    return await exec(`${home()}/.local/bin/board`, args, { timeout: CLI_TIMEOUT_MS });
+    return await exec(`${home()}/.local/bin/listo`, args, { timeout: CLI_TIMEOUT_MS });
   } catch {
-    return exec("board", args, { timeout: CLI_TIMEOUT_MS });
+    return exec("listo", args, { timeout: CLI_TIMEOUT_MS });
   }
 }
 
@@ -24,9 +24,9 @@ async function run(action: PanelAction): Promise<boolean> {
     const r = await runBoard(argvFor(action));
     if (r.code === 0) return true;
     const line = (r.stderr || r.stdout).trim().split("\n")[0] ?? "failed";
-    notify({ title: "Board", body: line.replace(/^✗ /, ""), level: "error" });
+    notify({ title: "Listo", body: line.replace(/^✗ /, ""), level: "error" });
   } catch (e) {
-    notify({ title: "Board", body: `couldn't run the board CLI (${(e as Error).message}); run npm run install:local`, level: "error" });
+    notify({ title: "Listo", body: `couldn't run the listo CLI (${(e as Error).message}); run npm run install:local`, level: "error" });
   }
   return false;
 }

@@ -1,5 +1,5 @@
-// Driving the Herdr app from the CLI: show/hide the Board panel, open the full view, and list
-// tabs (to turn a tab name given to `board tab bind --tab` into its id). Uses `herdr-app status`
+// Driving the Herdr app from the CLI: show/hide the Listo panel, open the full view, and list
+// tabs (to turn a tab name given to `listo tab bind --tab` into its id). Uses `herdr-app status`
 // (the shown layout), `herdr-app ls` (spaces → tabs), `herdr-app do <command> <json>`, and reads
 // the layout file plus Herdr's click state (layouts/.state/<name>.json: what's shown and which
 // stack child is active). Needs the Herdr app running.

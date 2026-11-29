@@ -1,7 +1,7 @@
 // The board's data shapes and their validation. Pure: no fs, no Node, no Herdr.
 // Shared by the CLI and the mod (scripts/build.ts copies src/domain into the mod).
 
-export const FORMAT_VERSION = 5; // 2: task description; 3: task summary; 4: short task-ids; 5: no board focus (see migrations.ts)
+export const FORMAT_VERSION = 5; // 2: task description; 3: task summary; 4: short task-ids; 5: no listo focus (see migrations.ts)
 
 export const STATUSES = ["todo", "doing", "blocked", "done", "dropped"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -114,7 +114,7 @@ export const isTaskId = (id: string): boolean => TASK_ID.test(id);
 /** The error for a task-id no task has. One that breaks the rule is likely an old long id typed out
  *  of habit (format 4 renumbered those), so it gets a hint instead. `boardId`: name the board. */
 export function noTaskError(id: string, boardId?: string): string {
-  if (!isTaskId(id)) return `"${id}" isn't a task id any more: ids are short now (e.g. 12, 3a, B2); long ones were renumbered, see board view`;
+  if (!isTaskId(id)) return `"${id}" isn't a task id any more: ids are short now (e.g. 12, 3a, B2); long ones were renumbered, see listo view`;
   return `no task "${id}"${boardId ? ` in ${boardId}` : ""}`;
 }
 

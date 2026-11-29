@@ -1,4 +1,4 @@
-# herdr-taskboard — roadmap (deferred from v1)
+# herdr-listo — roadmap (deferred from v1)
 
 Everything here was deliberately left out of v1 (see `design.md`, Q17). Each section: what it
 is, why it waits, and the design points still open.
@@ -13,27 +13,17 @@ current tasks; whether a hard "taken" check is needed will show in real use.
 
 **Open points:** whether "taken" expires when a tab closes; warn or refuse.
 
-## Remove the `board focus` alias
-
-**What:** drop the deprecated `board focus <task-id> | --clear` (design Q21), which now only maps
-to `board tab set-current-task` / `clear-current-task` for this tab and says so in its line.
-
-**Why later:** agents and skills written before Q21 still type it. Remove it once no skill text
-(here or in other repos' instructions) uses it.
-
-**Open points:** none; delete the route, `boardController.focus`, its guide line and its tests.
-
 ## Automatic board pick from branch / repo
 
 **What:** rules 3–4 cut from Q6: pick the board from a ticket key in the git branch name, then
 from the repo folder.
 
-**Why later:** two explicit rules (`--board`/`BOARD`, tab binding) are predictable; guessing
+**Why later:** two explicit rules (`--board`/`LISTO_BOARD`, tab binding) are predictable; guessing
 can silently write to the wrong board.
 
 **Open points:** where the key → board map lives; what happens when two boards match.
 
-## `board task start <task-id>`
+## `listo task start <task-id>`
 
 **What:** new Herdr tab + bind + set its current task in one go.
 
@@ -50,7 +40,7 @@ input → CLI round trip and conflict handling.
 
 **Open points:** gpui-kit drag support in a narrow panel; how an edit maps to CLI calls.
 
-## `board undo`
+## `listo undo`
 
 **What:** restore the previous version of a board.
 
@@ -66,7 +56,7 @@ input → CLI round trip and conflict handling.
 (`mods/tabs/main.js:109-110`); the layout can't add one, and shared `workspace.panels` can only
 hide those two. Adding a button means cloning the whole `tabs` mod, which then never gets Herdr's
 tab-bar updates. v1 uses `cmd-shift-b` (Q18). Revisit if Herdr lets other mods add panel buttons.
-(Listing `"taskboard"` in `workspace.panels` is already done, so the Board is remembered per space.)
+(Listing `"listo"` in `workspace.panels` is already done, so the Board is remembered per space.)
 
 ## Spaces on remote machines
 
@@ -89,7 +79,7 @@ or a failed one is obvious.
 ## Find an open full-view tab across spaces, or after a rename (review F18)
 
 **What:** ⤢ selects the board's existing full-view tab wherever it is. Today it matches the tab name
-`Board · <title>` in the active space, so another space, or a `board rename`, opens a second tab.
+`Listo · <title>` in the active space, so another space, or a `listo rename`, opens a second tab.
 
 **Why later:** Herdr's tab info carries no mod props, so it needs a shared board → tab map.
 
@@ -98,7 +88,7 @@ or a failed one is obvious.
 **What:** Herdr's `readTextFile` reads at most 1 MiB, so the panel may fail to load a board above
 that (boards are ~40 KB today). Keep long notes in their own files if boards ever grow near it.
 
-## `board doctor`
+## `listo doctor`
 
 **What:** a read-only health check of the board folder: every board file and `bindings.json` is valid
 JSON in the current format; ids are unique; bindings point at existing boards; backups (`.json.1`)
@@ -119,5 +109,5 @@ recovers a damaged `bindings.json` from its backup. A doctor is a convenience fo
 ## Gallery listing and CLI distribution
 
 **What:** list the mods at herdr.dev/mods (`mods/<name>/` built files, `RECIPE.md`, `preview.png`,
-topic `herdr-mod`) and decide how the `board` CLI is published and installed, since the gallery
+topic `herdr-mod`) and decide how the `listo` CLI is published and installed, since the gallery
 only copies mods.

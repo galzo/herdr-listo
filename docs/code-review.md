@@ -1,5 +1,7 @@
 # Code review: agreed suggestions
 
+> History: written when the project was called herdr-taskboard (command `board`, mods `taskboard`). It was renamed to Listo (design Q22); names below are the old ones.
+
 Reviewed on 2026-11-16 by an independent Claude instance, with the author responding. Rounds 1–3
 converged on the fix list; Gal then reviewed it, decided F2 (the lock), and round 4 re-checked the
 changes, and round 5 confirmed the final F2 plan (`STATUS: CONVERGED` once its two required changes

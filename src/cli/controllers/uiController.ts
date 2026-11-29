@@ -42,7 +42,7 @@ async function thisTab(ctx: Ctx): Promise<string | null> {
   return here.kind === "tab" ? here.tab.id : null;
 }
 
-/** `board panel open` (also bare `board panel`). */
+/** `listo panel open` (also bare `listo panel`). */
 export async function open(ctx: Ctx): Promise<string> {
   return uiLines.panelOpened(await show(ctx));
 }

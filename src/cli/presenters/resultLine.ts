@@ -1,10 +1,10 @@
 // The confirmation printed after every WRITE command. It is the only thing an update shows in
 // the chat, so it's one short line: what changed, and where things stand now.
-//   board step check 7 5                       → "✓ 7 · step 5 checked (5/6)"
-//   board task set-status 9 blocked --reason x → "⛔ 9 · blocked: x"
-//   board question add 19 "…"                  → "? 19 · q1 added"
-// Grouped like `board guide`: boards · tasks · steps · decisions · questions · notes · tabs.
-//   board tab set-current-task 3               → "▶ task 3 is now this tab's current task"
+//   listo step check 7 5                       → "✓ 7 · step 5 checked (5/6)"
+//   listo task set-status 9 blocked --reason x → "⛔ 9 · blocked: x"
+//   listo question add 19 "…"                  → "? 19 · q1 added"
+// Grouped like `listo guide`: boards · tasks · steps · decisions · questions · notes · tabs.
+//   listo tab set-current-task 3               → "▶ task 3 is now this tab's current task"
 import { type Board, type Status, type Task, STATUS_GLYPH } from "../../domain/model.ts";
 import { boardProgress, linkLabel, nextAction } from "../../domain/boardSummary.ts";
 import { plural } from "../../shared/text.ts";
@@ -107,10 +107,6 @@ export const lines = {
    *  started yet gets a reminder (being current doesn't change its status). */
   currentTaskSet: (id: string, tabName: string | null, status?: Status) =>
     (tabName === null ? `▶ task ${id} is now this tab's current task` : `▶ task ${id} is now the current task of "${clip(tabName, 40)}"`) +
-    (status === "todo" || status === "blocked" ? ` (still ${status}: \`board task set-status ${id} doing\` when you start it)` : ""),
+    (status === "todo" || status === "blocked" ? ` (still ${status}: \`listo task set-status ${id} doing\` when you start it)` : ""),
   currentTaskCleared: (tabName: string | null) => (tabName === null ? "▶ this tab has no current task" : `▶ tab "${clip(tabName, 40)}" has no current task`),
 };
-
-/** What the deprecated `board focus` (an alias, Q21) appends to its one line. */
-export const FOCUS_ALIAS_NOTE = "(board focus is now board tab set-current-task)";
-export const FOCUS_CLEAR_ALIAS_NOTE = "(board focus --clear is now board tab clear-current-task)";

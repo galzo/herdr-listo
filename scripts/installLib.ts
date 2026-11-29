@@ -1,11 +1,12 @@
 // install / uninstall, as functions (tests call them with a fake home).
 //   install:   dependencies (if missing) → build → symlink both mods into ~/.config/herdr-app/mods →
-//              write the CLI wrapper ~/.local/bin/board → add the Board block to the personal
-//              layouts' panel stack → bind cmd-shift-b (only if free) → symlink the two Claude Code
-//              skills → remove the old CLI's lock file → herdr-app check.
+//              write the CLI wrapper ~/.local/bin/listo → add the Board block to the personal
+//              layouts' panel stack → bind cmd-shift-b (only if free) → symlink the Claude Code
+//              skill → remove the old CLI's lock file → herdr-app check. Before that, it moves a
+//              machine set up under the old name (herdr-taskboard) to the new names (migrateOldName).
 //   uninstall: undoes each of those (only what install did, recorded in a state file), and
 //              never touches board data.
-// Every file it edits is backed up first to data/taskboard-install/ (once: the first backup is
+// Every file it edits is backed up first to data/listo-install/ (once: the first backup is
 // the pre-install original). It is idempotent: running it again changes nothing.
 import {
   chmodSync,
@@ -17,6 +18,7 @@ import {
   readdirSync,
   readlinkSync,
   renameSync,
+  rmSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
@@ -30,8 +32,10 @@ import { MOD_ID, PANELS_KEY, TOGGLE_MOD_ID } from "../src/shared/names.ts";
 import type { LayoutNode } from "../src/shared/slot.ts";
 
 export const MODS = [MOD_ID, TOGGLE_MOD_ID] as const;
-/** Claude Code skills: `taskboard` (Claude loads it when relevant) and `board` (the /board command). */
-export const SKILLS = ["taskboard", "board"] as const;
+/** The Claude Code skill: Claude loads it when relevant, and it's typed as /listo. */
+export const SKILLS = ["listo"] as const;
+/** The CLI's command name (the wrapper in ~/.local/bin). */
+export const CLI = "listo";
 export const KEY = "cmd-shift-b";
 export const KEY_ACTION = `mod.open:${TOGGLE_MOD_ID}`;
 export const BLOCK = { type: "block", id: MOD_ID, content: { mod: MOD_ID } } as const;
@@ -65,7 +69,7 @@ interface State {
 /** Notes a link install made, so uninstall removes it. */
 const remember = (state: State, l: string): void => void (state.links.includes(l) || state.links.push(l));
 
-const stateDir = (p: Paths) => join(p.appHome, "data", "taskboard-install");
+const stateDir = (p: Paths) => join(p.appHome, "data", "listo-install");
 const statePath = (p: Paths) => join(stateDir(p), "state.json");
 
 function readState(p: Paths): State {
@@ -90,7 +94,7 @@ function backup(p: Paths, file: string): string {
 }
 
 function writeJsonAtomic(file: string, value: unknown): void {
-  const tmp = `${file}.taskboard-tmp`;
+  const tmp = `${file}.listo-tmp`;
   writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`);
   renameSync(tmp, file);
 }
@@ -130,7 +134,7 @@ function unlinkOurs(target: string, linkPath: string, log: string[]): void {
   } else log.push(`! ${linkPath} isn't our link: left alone`);
 }
 
-export const WRAPPER_MARK = "# herdr-taskboard: board CLI wrapper";
+export const WRAPPER_MARK = "# herdr-listo: listo CLI wrapper";
 
 export function wrapperText(p: Paths, node = process.execPath): string {
   const q = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`;
@@ -144,13 +148,14 @@ export function wrapperText(p: Paths, node = process.execPath): string {
   ].join("\n");
 }
 
-const isOurWrapper = (file: string): boolean => {
+const hasMark = (file: string, mark: string): boolean => {
   try {
-    return readFileSync(file, "utf8").includes(WRAPPER_MARK);
+    return readFileSync(file, "utf8").includes(mark);
   } catch {
     return false;
   }
 };
+const isOurWrapper = (file: string): boolean => hasMark(file, WRAPPER_MARK);
 
 /** Writes the wrapper; replaces our own wrapper or our older symlink; refuses anything else. */
 function writeWrapper(p: Paths, bin: string, log: string[]): boolean {
@@ -228,6 +233,7 @@ function ensureDeps(p: Paths, log: string[]): void {
 
 export function install(p: Paths, opts: InstallOptions = {}): string[] {
   const log: string[] = [];
+  moveOldStateDir(p, log);
   const state = readState(p);
 
   // Every step records what it did in `state`; it's saved even if a later step fails, so
@@ -235,6 +241,7 @@ export function install(p: Paths, opts: InstallOptions = {}): string[] {
   try {
     if (opts.deps !== false) ensureDeps(p, log);
     if (opts.build !== false) build(p, log);
+    migrateOldName(p, state, log);
     linkMods(p, state, log);
     installCli(p, state, log);
     addLayoutBlock(p, state, log);
@@ -266,7 +273,7 @@ function linkMods(p: Paths, state: State, log: string[]): void {
  *  not hold the user's node (nvm puts it there only in interactive shells), so `#!/usr/bin/env
  *  node` would fail. The wrapper names the node that ran the install, else finds one on PATH. */
 function installCli(p: Paths, state: State, log: string[]): void {
-  const bin = join(p.binDir, "board");
+  const bin = join(p.binDir, CLI);
   if (writeWrapper(p, bin, log)) remember(state, bin);
 }
 
@@ -371,11 +378,16 @@ function unlinkModsAndSkills(p: Paths, log: string[]): void {
 
 /** Our wrapper, or the older install's symlink to main.ts. */
 function removeCli(p: Paths, log: string[]): void {
-  const bin = join(p.binDir, "board");
+  const bin = join(p.binDir, CLI);
   if (isOurWrapper(bin)) {
     unlinkSync(bin);
     log.push(`- ${bin}`);
   } else unlinkOurs(join(p.repo, "src", "cli", "main.ts"), bin, log);
+  const stub = join(p.binDir, OLD.cli);
+  if (hasMark(stub, STUB_MARK)) {
+    unlinkSync(stub);
+    log.push(`- ${stub} (rename notice)`);
+  }
 }
 
 /** Takes the Board block out of the layouts install recorded (just that entry, not a backup). */
@@ -423,4 +435,128 @@ function removePanelsEntry(p: Paths, log: string[]): void {
   } catch {
     // no shared.json: nothing to undo
   }
+}
+
+// ---- Moving a machine set up under the old name (herdr-taskboard) to Listo's names. ----
+
+/** What the old name called things. */
+const OLD = {
+  mod: "taskboard",
+  toggle: "taskboard-toggle",
+  skills: ["taskboard", "board"],
+  cli: "board",
+  wrapperMark: "# herdr-taskboard: board CLI wrapper",
+  stateDir: "taskboard-install",
+  gotoKey: "taskboard.goto",
+} as const;
+
+export const STUB_MARK = "# herdr-listo: board was renamed to listo";
+
+/** What ~/.local/bin/board becomes: no alias, just a one-line notice, so agents that still type
+ *  `board …` learn the new name instead of getting "command not found". */
+export function stubText(): string {
+  return [
+    "#!/bin/sh",
+    `${STUB_MARK} (written by npm run install:local; uninstall:local removes it)`,
+    'echo "board was renamed to listo: run \\`listo $*\\`" >&2',
+    "exit 1",
+    "",
+  ].join("\n");
+}
+
+/** data/taskboard-install → data/listo-install, so uninstall still knows what install did. */
+function moveOldStateDir(p: Paths, log: string[]): void {
+  const old = join(p.appHome, "data", OLD.stateDir);
+  if (!existsSync(old) || existsSync(stateDir(p))) return;
+  renameSync(old, stateDir(p));
+  log.push(`~ ${old} → ${stateDir(p)}`);
+}
+
+/** Every place the old name is wired in: layouts, keys, Herdr's shared state, links, the CLI. Safe to
+ *  run again (it only acts on what still says the old name); files are backed up first. */
+function migrateOldName(p: Paths, state: State, log: string[]): void {
+  renameLayoutBlocks(p, log);
+  renameKey(p, log);
+  renameSharedEntries(p, log);
+  // The old links point at the same repo's old folders.
+  const oldLinks: Record<string, string> = {
+    [join(p.appHome, "mods", OLD.mod)]: join(p.repo, "dist", "mods", OLD.mod),
+    [join(p.appHome, "mods", OLD.toggle)]: join(p.repo, "dist", "mods", OLD.toggle),
+    ...Object.fromEntries(OLD.skills.map((n) => [join(p.skillsDir, n), join(p.repo, "skill", n)])),
+  };
+  for (const [l, target] of Object.entries(oldLinks)) if (statLink(l)) unlinkOurs(target, l, log);
+  for (const m of [OLD.mod, OLD.toggle]) {
+    const dir = join(p.repo, "dist", "mods", m);
+    if (existsSync(dir)) {
+      rmSync(dir, { recursive: true, force: true });
+      log.push(`- ${dir} (old build)`);
+    }
+  }
+  const bin = join(p.binDir, OLD.cli);
+  if (hasMark(bin, OLD.wrapperMark)) {
+    writeFileSync(bin, stubText(), { mode: 0o755 });
+    chmodSync(bin, 0o755);
+    log.push(`~ ${bin}: now only says "board was renamed to listo"`);
+  }
+  state.links = state.links.filter((l) => !(l in oldLinks) && l !== bin);
+}
+
+/** The Board block: id and content.mod taskboard → listo (and the stack's active child). */
+function renameLayoutBlocks(p: Paths, log: string[]): void {
+  for (const file of targetLayouts(p)) {
+    const tree = JSON.parse(readFileSync(file, "utf8")) as LayoutNode;
+    const stack = findNode(tree, PANEL_STACK);
+    const old = findNode(tree, OLD.mod);
+    if (!stack || !old) continue;
+    backup(p, file);
+    if (findNode(tree, BLOCK.id)) stack.children = (stack.children ?? []).filter((c) => c.id !== OLD.mod);
+    else Object.assign(old, structuredClone(BLOCK));
+    if (stack.active === OLD.mod) stack.active = BLOCK.id;
+    writeJsonAtomic(file, tree);
+    log.push(`~ ${file}: Board block renamed ${OLD.mod} → ${MOD_ID}`);
+  }
+}
+
+/** Any key that opened the old toggle now opens the new one. */
+function renameKey(p: Paths, log: string[]): void {
+  const keysFile = join(p.appHome, "keys.json");
+  let keys: Record<string, Record<string, unknown>>;
+  try {
+    keys = JSON.parse(readFileSync(keysFile, "utf8")) as Record<string, Record<string, unknown>>;
+  } catch {
+    return;
+  }
+  const oldAction = `mod.open:${OLD.toggle}`;
+  let changed = false;
+  for (const map of Object.values(keys))
+    if (map && typeof map === "object")
+      for (const [k, v] of Object.entries(map))
+        if (v === oldAction) {
+          map[k] = KEY_ACTION;
+          changed = true;
+        }
+  if (!changed) return;
+  backup(p, keysFile);
+  writeJsonAtomic(keysFile, keys);
+  log.push(`~ keys.json: ${oldAction} → ${KEY_ACTION}`);
+}
+
+/** Herdr's shared state: the panel entry taskboard → listo, the old full-view goto key dropped. Like
+ *  removePanelsEntry, a running Herdr may save its old copy back: the log says to restart it. */
+function renameSharedEntries(p: Paths, log: string[]): void {
+  const sharedFile = join(p.appHome, "shared.json");
+  let shared: Record<string, unknown>;
+  try {
+    shared = JSON.parse(readFileSync(sharedFile, "utf8")) as Record<string, unknown>;
+  } catch {
+    return;
+  }
+  const panels = shared[PANELS_KEY];
+  const hasOldPanel = Array.isArray(panels) && panels.includes(OLD.mod);
+  if (!hasOldPanel && !(OLD.gotoKey in shared)) return;
+  backup(p, sharedFile);
+  if (hasOldPanel) shared[PANELS_KEY] = [...new Set((panels as unknown[]).map((x) => (x === OLD.mod ? MOD_ID : x)))];
+  delete shared[OLD.gotoKey];
+  writeJsonAtomic(sharedFile, shared);
+  log.push(`~ shared.json: ${OLD.mod} → ${MOD_ID} (if Herdr is running, quit and reopen it so it doesn't save the old name back)`);
 }

@@ -80,7 +80,7 @@ export async function withLock<T>(dir: string, fn: (guard: Guard) => Promise<T>,
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ELOCKED")
       throw new LockBusyError(
-        `board files are busy (${lockPath}): another board command is running, or one crashed less than ${Math.round(staleMs / 1000)} s ago; try again`,
+        `board files are busy (${lockPath}): another listo command is running, or one crashed less than ${Math.round(staleMs / 1000)} s ago; try again`,
       );
     throw e;
   }

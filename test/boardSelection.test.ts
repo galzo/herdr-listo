@@ -37,12 +37,12 @@ describe("selectBoard", () => {
   const other = async () => ({ kind: "tab" as const, tab: { id: "tbOTHER", name: "scratch" } });
   const never = async (): Promise<never> => assert.fail("must not be asked");
 
-  test("--board wins over BOARD and the tab, without asking hc", async () => {
-    assert.deepEqual(await selectBoard({ flag: "x", env: { BOARD: "y" }, tab: never, bindings: never }), { ok: true, boardId: "x", source: "flag" });
+  test("--board wins over LISTO_BOARD and the tab, without asking hc", async () => {
+    assert.deepEqual(await selectBoard({ flag: "x", env: { LISTO_BOARD: "y" }, tab: never, bindings: never }), { ok: true, boardId: "x", source: "flag" });
   });
 
-  test("BOARD wins over the tab", async () => {
-    assert.deepEqual(await selectBoard({ env: { BOARD: "y" }, tab: never, bindings: never }), { ok: true, boardId: "y", source: "env" });
+  test("LISTO_BOARD wins over the tab", async () => {
+    assert.deepEqual(await selectBoard({ env: { LISTO_BOARD: "y" }, tab: never, bindings: never }), { ok: true, boardId: "y", source: "env" });
   });
 
   test("the tab's binding", async () => {

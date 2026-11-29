@@ -57,7 +57,7 @@ describe("fileLock (proper-lockfile + guard)", () => {
       withLock(dir, async () => 1, { staleMs: 2000, waitMs: 500 }),
       (e: Error) => {
         assert.ok(e instanceof LockBusyError);
-        assert.match(e.message, /^board files are busy \(.*\.write-lock\): another board command is running/);
+        assert.match(e.message, /^board files are busy \(.*\.write-lock\): another listo command is running/);
         return true;
       },
     );

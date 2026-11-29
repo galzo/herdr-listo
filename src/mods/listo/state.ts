@@ -22,7 +22,7 @@ export interface Host {
   /** Shows or hides the ▾ board picker. */
   togglePicker(cx: Context): void;
   openFull(boardId: string, task: string | null, part?: ScrollTarget): void;
-  /** This view's current tasks of `board` (Q21): the panel's tab's, and the other tabs'. */
+  /** This view's current tasks of `listo` (Q21): the panel's tab's, and the other tabs'. */
   current(board: Board): CurrentView;
   openMenu(boardId: string, task: string): void;
   openLink(link: Link, cx: Context): void;

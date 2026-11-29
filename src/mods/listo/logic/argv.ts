@@ -1,4 +1,4 @@
-// The argument lists the panel passes to the `board` CLI, built in one place so the CLI's router can
+// The argument lists the panel passes to the `listo` CLI, built in one place so the CLI's router can
 // never misread them: flags first as one word (`--name=value`, so a value may start with "--"), then
 // "--", then the positionals. All user text sits after "--", so it can never be taken for a flag or
 // for --help. Pure, so a Node test runs every action through the real router.

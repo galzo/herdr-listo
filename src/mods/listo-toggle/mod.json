@@ -1,0 +1,1 @@
+{ "place": "none", "title": "Listo: show or hide the Listo panel", "overlay": { "kind": "window", "width": 2, "height": 2, "frame": "none" } }

@@ -23,7 +23,7 @@ export function pos(a: Args, i: number): string {
 /** Positional `i` as a 1-based number (a step, link or decision number). */
 export function positiveInt(a: Args, i: number, what: string): number {
   const v = pos(a, i);
-  if (!/^[1-9][0-9]*$/.test(v)) throw new CliError(`bad ${what} "${v}": use 1, 2, 3… as \`board view <task-id>\` lists them`, { code: 2 });
+  if (!/^[1-9][0-9]*$/.test(v)) throw new CliError(`bad ${what} "${v}": use 1, 2, 3… as \`listo view <task-id>\` lists them`, { code: 2 });
   return Number(v);
 }
 

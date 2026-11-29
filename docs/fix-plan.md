@@ -1,5 +1,7 @@
 # herdr-taskboard: fix plan (final, all decisions locked)
 
+> History: written when the project was called herdr-taskboard (command `board`, mods `taskboard`). It was renamed to Listo (design Q22); names below are the old ones.
+
 **Status (2026-11-16): applied.** Every fix below is implemented and tested (commits after
 `bed3f2b`: storage, CLI, panel, then install/cleanup/docs). Deferred items are in `roadmap.md`.
 

@@ -1,11 +1,11 @@
-# Working on herdr-taskboard
+# Working on herdr-listo
 
-For agents developing this repo. (Agents *using* a board: run `board guide`.)
+For agents developing this repo. (Agents *using* a board: run `listo guide`.)
 
 - `docs/architecture.md`: how it's built: layers, every file, the runtime flows, the install
   footprint. **Keep it in sync**: a commit that adds, moves or changes the job of a file, or
   changes what install touches, updates it too.
-- `docs/design.md`: the decisions (Q1–Q21) and why. If a change contradicts it, update it in the
+- `docs/design.md`: the decisions (Q1–Q22) and why. If a change contradicts it, update it in the
   same commit.
 - `docs/roadmap.md`: what's deferred.
 
@@ -18,7 +18,7 @@ npm run lint           # eslint (type-aware, layer boundaries) + prettier --chec
 npm run build          # src/mods/* → dist/mods/*, and touches the installed links so Herdr hot-reloads
 npm run install:local  # deps (once) + build + links + layout block + key + skill + herdr-app check (idempotent)
 npm run uninstall:local
-herdr-app check ~/.config/herdr-app/mods/taskboard   # after any mod change; never call a mod done without it
+herdr-app check ~/.config/herdr-app/mods/listo   # after any mod change; never call a mod done without it
 ```
 
 All five must pass before a commit: `npm test`, `npm run typecheck`, `npm run lint`,
@@ -40,7 +40,7 @@ gpui-shell. `npm run lint` enforces these imports (`eslint.config.js`).
   `proper-lockfile` pinned to exactly 4.1.2, because it relies on the library's lock table), and
   every write publishes through `writeFileAtomic(path, text, guard)` or calls `guard()` before its
   own rename. A new write path that skips the guard can be undone by a stale-lock takeover. The mod
-  reads files and runs `board …` for every click (built by `logic/argv.ts`).
+  reads files and runs `listo …` for every click (built by `logic/argv.ts`).
 - **Every write command prints exactly one short line** (`presenters/resultLine.ts`). That line is
   all an agent's chat shows per update; keep it short and say where things stand now.
 - **TypeScript is erasable-only** (`erasableSyntaxOnly`): no enums, namespaces or parameter
@@ -50,27 +50,27 @@ gpui-shell. `npm run lint` enforces these imports (`eslint.config.js`).
   `cx.spawn`, `watchFolder`, `cx.timer` only for data. Never keep a `cx`. Don't start work
   (`cx.spawn`, `exec`) from `render`; note it and let a task do it (see `lookForClosedTabs` and `logic/forgetQueue.ts`).
   `gpui-kit.d.ts` and `herdr.d.ts` in `~/.config/herdr-app/` are the truth (`types/` links to them).
-- **Herdr's `exec` PATH may not have the user's node** (nvm), so `~/.local/bin/board` is a wrapper
+- **Herdr's `exec` PATH may not have the user's node** (nvm), so `~/.local/bin/listo` is a wrapper
   that names node, not a symlink.
 - **Herdr doesn't see changes behind a symlink**: the build touches the installed link so the mod
   reloads. Build in place; don't delete `dist/mods/<name>`.
 - Never edit Herdr's shipped layouts or mods; install only edits personal layouts (`main-copy.json`)
-  and `keys.json`, with backups in `~/.config/herdr-app/data/taskboard-install/`.
+  and `keys.json`, with backups in `~/.config/herdr-app/data/listo-install/`.
 
 ## Testing the mod
 
-Put new mod logic in `src/mods/taskboard/logic/` (no Herdr imports) so `test/panelLogic.test.ts`
+Put new mod logic in `src/mods/listo/logic/` (no Herdr imports) so `test/panelLogic.test.ts`
 can run it under Node.
 
 ## Testing the mod by hand
 
 `herdr-app check` only renders the first frame (the "Loading" state). To see real states, use a
-scratch board (`board create tb-dev "Dev"`), open the panel with `cmd-shift-b` or a full view with
-`herdr-app do tab.new --name "Board · Dev" --mod taskboard --props '{"mode":"full","board":"tb-dev"}'`,
+scratch board (`listo create tb-dev "Dev"`), open the panel with `cmd-shift-b` or a full view with
+`herdr-app do tab.new --name "Listo · Dev" --mod listo --props '{"mode":"full","board":"tb-dev"}'`,
 and screenshot with `herdr-app shot`. Herdr can't take clicks or keys from a script, so click
 paths need a person.
 
 ## Git
 
-The repo is public at https://github.com/galzo/herdr-taskboard. Ask before every commit and every
+The repo is public at https://github.com/galzo/herdr-listo. Ask before every commit and every
 push. Commits use the repo-local personal identity (never a work email).

@@ -1,5 +1,5 @@
-// Text for `board view` (like the compact panel), `board view --all` (every task) and
-// `board view <task-id>` (every field).
+// Text for `listo view` (like the compact panel), `listo view --all` (every task) and
+// `listo view <task-id>` (every field).
 // Uses boardSummary, so it agrees with the panel and the full view. The current task is per tab
 // (Q21): CURRENT TASK is the current task of the tab the command runs in (when that tab is bound to
 // this board); other tabs' current tasks are tagged "◆ <tab name>" on their lines.
@@ -33,17 +33,17 @@ function tagsFor(board: Board, bindings: Bindings, tabId: string | null): Tags {
 }
 
 /** A section's lines: every task with `all`, else cut like the panel (sectionCut), the last shown
- *  line ending in "+N more (board view --all)". */
+ *  line ending in "+N more (listo view --all)". */
 function section(label: string, tasks: TaskSummary[], toLine: (t: TaskSummary) => string, all: boolean): string[] {
   if (!tasks.length) return [];
   const shown = all ? tasks.length : sectionCut(tasks.length);
   const more = tasks.length - shown;
   const lines = tasks.slice(0, shown).map(toLine);
-  if (more) lines[lines.length - 1] += `   +${more} more (board view --all)`;
+  if (more) lines[lines.length - 1] += `   +${more} more (listo view --all)`;
   return [label, ...lines];
 }
 
-/** `board view`: like the panel. `all` (`board view --all`): no section is cut, and DONE and
+/** `listo view`: like the panel. `all` (`listo view --all`): no section is cut, and DONE and
  *  DROPPED list their tasks in full instead of their ids. `tabId`: the tab the command runs in;
  *  CURRENT TASK shows only when that tab is bound to this board. */
 export function boardText(board: Board, bindings: Bindings = {}, all = false, tabId: string | null = null): string {
@@ -60,12 +60,12 @@ export function boardText(board: Board, bindings: Bindings = {}, all = false, ta
     if (f.status === "blocked" && f.reason) out.push(`  blocked: ${f.reason}`);
     if (isClosed(f.status)) {
       const next = suggestedNext(s);
-      out.push(`  ${f.status}: board tab set-current-task ${next ?? "<task-id>"} (or board tab clear-current-task)`);
+      out.push(`  ${f.status}: listo tab set-current-task ${next ?? "<task-id>"} (or listo tab clear-current-task)`);
     }
     if (f.next) out.push(`  next: ${f.next.text}`);
     if (f.openQuestions) out.push(`  ⚠ ${plural(f.openQuestions, "open question")}`);
   } else if (binding?.board === board.id) {
-    out.push("CURRENT TASK", "  (none: board tab set-current-task <task-id>)");
+    out.push("CURRENT TASK", "  (none: listo tab set-current-task <task-id>)");
   }
   out.push(...section("DOING", s.doing, (t) => line(t), all));
   out.push(...section("BLOCKED", s.blocked, withReason, all));
@@ -84,7 +84,7 @@ export function boardText(board: Board, bindings: Bindings = {}, all = false, ta
   return out.join("\n");
 }
 
-/** `board view <task-id>`. "▶ current" when it is the current task of the tab the command runs in
+/** `listo view <task-id>`. "▶ current" when it is the current task of the tab the command runs in
  *  (`tabId`), "◆ <tab>" for each other tab whose current task it is. */
 export function taskText(board: Board, t: Task, bindings: Bindings = {}, tabId: string | null = null): string {
   const mine = currentTaskOf(board, tabId !== null ? bindings[tabId] : undefined) === t.id;

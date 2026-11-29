@@ -1,8 +1,8 @@
 // What the views show, computed from a board (and, for the current task, the tab bindings). Used by
-// the panel, the full view and `board view`, so all three agree. Pure: no fs, no Node, no Herdr.
+// the panel, the full view and `listo view`, so all three agree. Pure: no fs, no Node, no Herdr.
 import { type Bindings, type Binding, type Board, type Link, type Status, type Task, isClosed } from "./model.ts";
 
-/** The compact views (the panel, `board view`) list at most this many tasks per section (DOING,
+/** The compact views (the panel, `listo view`) list at most this many tasks per section (DOING,
  *  BLOCKED, UP NEXT) before "N more". */
 export const SECTION_LIMIT = 10;
 
@@ -114,14 +114,14 @@ export function summarizeBoard(board: Board, currentTaskId: string | null = null
 
 // ── the current task of each tab (Q21) ──────────────────────────────────────
 
-/** The current task of the tab bound by `binding`, on `board`: null when the binding is for another
+/** The current task of the tab bound by `binding`, on `listo`: null when the binding is for another
  *  board, sets none, or names a task the board no longer has (dangling reads as none everywhere). */
 export function currentTaskOf(board: Board, binding: Binding | null | undefined): string | null {
   const id = binding?.board === board.id ? binding.current_task_id : null;
   return id !== null && board.tasks.some((t) => t.id === id) ? id : null;
 }
 
-/** Which tabs have which task of `board` as their current task: task-id → tab names, in bindings
+/** Which tabs have which task of `listo` as their current task: task-id → tab names, in bindings
  *  order. `exceptTab`: leave that tab out (the one the view is for, shown by its own card). */
 export function currentTabsByTask(board: Board, bindings: Bindings, exceptTab: string | null = null): Map<string, string[]> {
   const out = new Map<string, string[]>();

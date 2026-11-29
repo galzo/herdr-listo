@@ -18,7 +18,7 @@ describe("parseBoard", () => {
     const cases: { name: string; text: string; error: RegExp; code?: string }[] = [
       { name: "not JSON", text: "{ nope", error: /^not valid JSON$/, code: "not-json" },
       { name: "id isn't the file name", text: text(emptyBoard("x", "X")), error: /^board file app\.json says its id is "x"$/, code: "wrong-id" },
-      { name: "newer format", text: text({ ...emptyBoard("app", "App"), format_version: 99 }), error: /newer than this board CLI/ },
+      { name: "newer format", text: text({ ...emptyBoard("app", "App"), format_version: 99 }), error: /newer than this listo CLI/ },
       { name: "not an object", text: "[]", error: /not a JSON object/ },
     ];
     for (const c of cases) {
