@@ -111,3 +111,26 @@ recovers a damaged `bindings.json` from its backup. A doctor is a convenience fo
 **What:** list the mods at herdr.dev/mods (`mods/<name>/` built files, `RECIPE.md`, `preview.png`,
 topic `herdr-mod`) and decide how the `listo` CLI is published and installed, since the gallery
 only copies mods.
+
+## README: more badges
+
+**What:** today the README has only a license badge. Add, as each becomes true: GitHub stars
+(once the repo is listed), latest release (once there are tagged releases), CI status (once a
+GitHub Actions workflow runs the five checks), npm version (once the CLI is published).
+
+**Why later:** a badge for something that doesn't exist yet reads as broken.
+
+## A project site (GitHub Pages)
+
+**What:** a one-page site, like jlopezlira/herdr-kanso's: the pitch, screenshots, the GIF and
+install steps, linked from the repo's "website" field.
+
+**Why later:** the README carries the same story for now; a site is worth it once Listo is in the
+gallery and has an install method to point at.
+
+## Light-theme screenshots
+
+**What:** light versions of the README images, served with `<picture>` and
+`prefers-color-scheme`, so the README matches GitHub's light theme too.
+
+**Why later:** the first screenshots are dark only (Herdr's default); the logo banner works on both.
