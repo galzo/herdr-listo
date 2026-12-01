@@ -182,6 +182,9 @@ pattern as gitview's `cmd-shift-g`.
 | `typecheck.ts` | Links Herdr's `herdr.d.ts` / `gpui-kit.d.ts` into `types/` (Herdr rewrites them on every start), then runs `tsc` (TypeScript 6) on both projects. |
 | `installLib.ts` | `install(paths)` / `uninstall(paths)` (see §5), one function per step (`linkMods`, `installCli`, `addLayoutBlock`, `bindKey`, `linkSkills`, `removeOldLock`, …). Records what it did in a state file, saved even if a step fails, so uninstall removes exactly that. |
 | `install.ts`, `uninstall.ts` | Thin wrappers for `npm run install:local` / `uninstall:local`. |
+| `demo/*.sh` | Demo only, not part of Listo: set the scene for the README's screenshots and GIF on the made-up board `demo-shop` (`seed`, `stage`, `play`, `clean`; see `demo/README.md`). Touch no other board. |
+
+`docs/images/` holds the README's images (`logo.png`, screenshots, the GIF).
 
 ### Two TypeScript projects
 
