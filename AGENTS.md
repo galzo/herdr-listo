@@ -5,7 +5,7 @@ For agents developing this repo. (Agents *using* a board: run `listo guide`.)
 - `docs/architecture.md`: how it's built: layers, every file, the runtime flows, the install
   footprint. **Keep it in sync**: a commit that adds, moves or changes the job of a file, or
   changes what install touches, updates it too.
-- `docs/design.md`: the decisions (Q1–Q22) and why. If a change contradicts it, update it in the
+- `docs/design.md`: the decisions (Q1–Q23) and why. If a change contradicts it, update it in the
   same commit.
 - `docs/roadmap.md`: what's deferred.
 
@@ -65,7 +65,7 @@ can run it under Node.
 ## Testing the mod by hand
 
 `herdr-app check` only renders the first frame (the "Loading" state). To see real states, use a
-scratch board (`listo create tb-dev "Dev"`), open the panel with `cmd-shift-b` or a full view with
+scratch board (`listo board create tb-dev "Dev"`), open the panel with `cmd-shift-b` or a full view with
 `herdr-app do tab.new --name "Listo · Dev" --mod listo --props '{"mode":"full","board":"tb-dev"}'`,
 and screenshot with `herdr-app shot`. Herdr can't take clicks or keys from a script, so click
 paths need a person.

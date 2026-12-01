@@ -45,35 +45,59 @@ async function b(cmd: string[], code = 0, extraEnv: NodeJS.ProcessEnv = {}): Pro
 const app = (...cmd: string[]) => ["--board", "app", ...cmd];
 
 async function seed() {
-  await b(["create", "app", "My App"]);
+  await b(["board", "create", "app", "My App"]);
   await b(app("task", "add", "7", "Dependency baseline"));
   await b(app("task", "add", "9", "Alerts → Slack"));
 }
 
 describe("boards", () => {
   test("create / list / archive", async () => {
-    assert.equal(await b(["boards"]), 'no boards yet: listo create <board-id> "title"');
-    assert.equal(await b(["create", "app", "My App"]), '✓ app · board "My App" created');
-    assert.equal(await b(["create", "app", "again"], 1), '✗ board "app" already exists');
-    assert.equal(await b(["create", "Bad", "x"], 1), '✗ bad board-id "Bad": use lowercase letters, digits, - or _ (e.g. my-app)');
-    assert.equal(await b(["boards"]), "app  My App  0/0");
+    assert.equal(await b(["board", "list"]), 'no boards yet: listo board create <board-id> "title"');
+    assert.equal(await b(["board", "create", "app", "My App"]), '✓ app · board "My App" created');
+    assert.equal(await b(["board", "create", "app", "again"], 1), '✗ board "app" already exists');
+    assert.equal(await b(["board", "create", "Bad", "x"], 1), '✗ bad board-id "Bad": use lowercase letters, digits, - or _ (e.g. my-app)');
+    assert.equal(await b(["board", "list"]), "app  My App  0/0");
     await b(["tab", "bind", "app"], 0, { HC_TERMINAL_ID: "t4" });
-    assert.equal(await b(["archive", "app"]), "✓ app · archived (1 tab binding removed)");
-    assert.equal(await b(["boards"]), 'no boards yet: listo create <board-id> "title"');
+    assert.equal(await b(["board", "archive", "app"]), "✓ app · archived (1 tab binding removed)");
+    assert.equal(await b(["board", "list"]), 'no boards yet: listo board create <board-id> "title"');
     assert.match(await b(app("view"), 1), /board "app" is archived/);
   });
 
   test("rename changes the title, keeps the id", async () => {
     await seed();
-    assert.equal(await b(app("rename", "App v2")), "✓ app · renamed: App v2");
+    assert.equal(await b(app("board", "rename", "App v2")), "✓ app · renamed: App v2");
     assert.match(await b(app("view")), /^App v2 \(app\)/);
-    assert.equal(await b(app("rename", " "), 1), "✗ title is empty");
+    assert.equal(await b(app("board", "rename", " "), 1), "✗ title is empty");
+  });
+
+  test("board set-summary / set-description / add-link / remove-link (Q23); view shows them, --all the description", async () => {
+    await seed();
+    assert.equal(await b(app("board", "set-summary", "Stateless auth\nbefore launch.")), "✓ app · summary: Stateless auth before launch.");
+    assert.equal(await b(app("board", "set-description", "## Why\nslow")), "✓ app · description set (2 lines, 11 chars)");
+    assert.equal(await b(app("board", "add-link", "epic", "--key", "ENG-400", "--url", "https://x.example/ENG-400")), "🔗 app · epic ENG-400 added");
+    assert.equal(await b(app("board", "add-link", "pr", "--key", "#9")), "🔗 app · pr #9 added");
+    const view = await b(app("view"));
+    assert.match(
+      view,
+      /^My App \(app\) {2}0\/2 done\n {2}Stateless auth\n {2}before launch\.\n {2}links: 1 epic ENG-400 <https:\/\/x\.example\/ENG-400> · 2 pr #9\n/,
+    );
+    assert.doesNotMatch(view, /DESCRIPTION/);
+    assert.match(await b(app("view", "--all")), /\nDESCRIPTION\n {2}## Why\n {2}slow\n/);
+    assert.equal(await b(app("board", "remove-link", "1")), "✗ app · link 1 removed (1 link left)");
+    assert.equal(await b(app("board", "remove-link", "5"), 1), '✗ no link 5 on board "app" (it has 1–1)');
+    assert.equal(await b(app("board", "add-link", "epic"), 1), "✗ a link needs --key and/or --url");
+    assert.match(await b(app("board", "set-summary", "x".repeat(401)), 1), /keep it to 400 at most/);
+    assert.equal(await b(app("board", "set-summary", "")), "✓ app · summary cleared");
+    assert.equal(await b(app("board", "set-description", "")), "✓ app · description cleared");
+    assert.match(await b(app("view")), /^My App \(app\) {2}0\/2 done\n {2}links: 1 pr #9\n/);
+    assert.match(await b(["boards"], 2), /unknown command "listo boards"/);
+    assert.match(await b(["create", "x", "X"], 2), /unknown command "listo create"/);
   });
 
   test("thelist goes under an error only when the board doesn't exist", async () => {
     await seed();
-    await b(["create", "old", "Old"]);
-    await b(["archive", "old"]);
+    await b(["board", "create", "old", "Old"]);
+    await b(["board", "archive", "old"]);
     assert.equal(await b(["--board", "nope", "view"], 1), '✗ no board "nope"\n  boards: app');
     assert.equal(await b(["--board", "old", "view"], 1), '✗ board "old" is archived');
     assert.equal(await b(["tab", "bind", "old", "--tab", T1], 1), '✗ board "old" is archived');
@@ -160,7 +184,7 @@ describe("tasks", () => {
   });
 
   test("one task, singular", async () => {
-    await b(["create", "solo", "Solo"]);
+    await b(["board", "create", "solo", "Solo"]);
     assert.equal(await b(["--board", "solo", "task", "add", "1", "Only"]), "+ 1 · added: Only · 1 task");
   });
 
@@ -268,7 +292,7 @@ describe("reads", () => {
   });
 
   test("view cuts DOING, BLOCKED and UP NEXT at 10 (11 still all); --all shows every task, DONE and DROPPED in full", async () => {
-    await b(["create", "app", "My App"]);
+    await b(["board", "create", "app", "My App"]);
     const ids = (from: number, n: number) => Array.from({ length: n }, (_, i) => String(from + i));
     for (const id of ids(1, 12 + 11 + 25 + 2)) await b(app("task", "add", id, `Task ${id}`));
     for (const id of ids(1, 12)) await b(app("task", "set-status", id, "doing"));
@@ -321,8 +345,8 @@ describe("reads", () => {
 
   test("guide and help print without a board", async () => {
     assert.match(await b(["guide"]), /WHEN TO UPDATE THE BOARD/);
-    assert.match(await b([]), /^usage: board/);
-    assert.match(await b(["--help"]), /^usage: board/);
+    assert.match(await b([]), /^usage: listo/);
+    assert.match(await b(["--help"]), /^usage: listo/);
   });
 });
 
@@ -340,7 +364,7 @@ describe("board selection and tabs", () => {
 
   test("tab bind --tab (the panel's way), tab list, unbind by name / this tab / --all", async () => {
     await seed();
-    await b(["create", "other", "Other"]);
+    await b(["board", "create", "other", "Other"]);
     assert.equal(await b(["tab", "bind", "app", "--tab", TX, "--tab-name", "docs"]), '✓ tab "docs" → app');
     assert.equal(await b(["tab", "bind", "other", "--tab", TX]), '✓ tab "docs" → other (was app)');
     await b(["tab", "bind", "app"], 0, { HC_TERMINAL_ID: "t4" });
@@ -459,7 +483,7 @@ describe("current task per tab (Q21)", () => {
     await b(["tab", "set-current-task", "7"], 0, t4);
     await b(["tab", "bind", "app"], 0, t4);
     assert.match(await b(["tab", "list"]), /▶ 7/);
-    await b(["create", "other", "Other"]);
+    await b(["board", "create", "other", "Other"]);
     await b(["tab", "bind", "other"], 0, t4);
     assert.equal(JSON.parse(readFileSync(file, "utf8")).tabA.current_task_id, null);
   });
@@ -480,7 +504,7 @@ describe("format 3 → 5 (short task-ids, then no board-level focus)", () => {
     assert.match(await b(app("view", "pentest"), 1), /"pentest" isn't a task id any more/);
     assert.equal(await b(app("task", "set-id", "10", "D1")), "✓ task 10 is now D1");
     const saved = JSON.parse(readFileSync(file, "utf8"));
-    assert.equal(saved.format_version, 5);
+    assert.equal(saved.format_version, 6);
     assert.deepEqual(
       saved.tasks.map((t: { id: string }) => t.id),
       ["D1", "9"],
@@ -505,7 +529,7 @@ describe("usage", () => {
 
   test("help only as the first word or right after the command words; elsewhere it's text", async () => {
     await seed();
-    assert.match(await b(["--help"]), /^usage: board/);
+    assert.match(await b(["--help"]), /^usage: listo/);
     assert.match(
       await b(["task", "add", "--help"]),
       /^usage: listo task add \[<task-id>\] "title" \[--after <task-id>\]\n {2}a new <task-id> is up to 4 characters/,
@@ -520,10 +544,10 @@ describe("usage", () => {
 
   test("--board only on commands that act on a board; never empty; values may start with -- via =", async () => {
     await seed();
-    assert.match(await b(["boards", "--board", "app"], 2), /listo boards doesn't act on a selected board/);
+    assert.match(await b(["board", "list", "--board", "app"], 2), /listo board list doesn't act on a selected board/);
     assert.match(await b(["tab", "list", "--board", "app"], 2), /takes no --board/);
     assert.match(await b(["view", "--board="], 2), /--board needs a board-id/);
-    assert.equal(await b(app("rename", "App 2")), "✓ app · renamed: App 2");
+    assert.equal(await b(app("board", "rename", "App 2")), "✓ app · renamed: App 2");
     assert.equal(await b(app("task", "set-status", "9", "blocked", "--reason=--no-verify is required")), "⛔ 9 · blocked: --no-verify is required");
   });
 
@@ -541,7 +565,7 @@ describe("the real executable", () => {
     const e = { ...process.env, ...env };
     delete e.BOARD;
     delete e.HC_TERMINAL_ID;
-    let r = spawnSync(process.execPath, [MAIN, "create", "app", "App"], { env: e, encoding: "utf8" });
+    let r = spawnSync(process.execPath, [MAIN, "board", "create", "app", "App"], { env: e, encoding: "utf8" });
     assert.equal(r.status, 0);
     assert.equal(r.stdout, '✓ app · board "App" created\n');
     assert.equal(r.stderr, "");
@@ -549,6 +573,6 @@ describe("the real executable", () => {
     assert.equal(r.status, 1);
     assert.equal(r.stderr, '✗ no task "7"\n');
     assert.ok(existsSync(join(env.LISTO_DIR!, "app.json")));
-    assert.equal(JSON.parse(readFileSync(join(env.LISTO_DIR!, "app.json"), "utf8")).format_version, 5);
+    assert.equal(JSON.parse(readFileSync(join(env.LISTO_DIR!, "app.json"), "utf8")).format_version, 6);
   });
 });

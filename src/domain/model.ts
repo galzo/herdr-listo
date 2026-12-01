@@ -1,7 +1,7 @@
 // The board's data shapes and their validation. Pure: no fs, no Node, no Herdr.
 // Shared by the CLI and the mod (scripts/build.ts copies src/domain into the mod).
 
-export const FORMAT_VERSION = 5; // 2: task description; 3: task summary; 4: short task-ids; 5: no listo focus (see migrations.ts)
+export const FORMAT_VERSION = 6; // 2: task description; 3: task summary; 4: short task-ids; 5: no listo focus; 6: board summary/description/links (see migrations.ts)
 
 export const STATUSES = ["todo", "doing", "blocked", "done", "dropped"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -19,6 +19,9 @@ export interface Board {
   format_version: number;
   id: string; //                 board-id, e.g. "my-app"
   title: string; //              "My App"
+  summary: string; //            the board's short description, like a task's; "" when empty (format 6)
+  description: string; //        the board's long description, markdown; "" when empty (format 6)
+  links: Link[]; //              e.g. the epic (format 6)
   archived: boolean;
   tasks: Task[]; //              array order = execution order
 }
@@ -160,6 +163,8 @@ type Obj = Record<string, unknown>;
 export const isPlainObject = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === "string";
 const isStrOrNull = (v: unknown): v is string | null => v === null || typeof v === "string";
+const isLinks = (v: unknown): boolean =>
+  Array.isArray(v) && v.every((l) => isPlainObject(l) && isStr(l.kind) && l.kind.trim() !== "" && (isStr(l.key) || isStr(l.url)));
 
 /** Checks that `raw` is a Board of the current format. Returns the board or a one-line error. */
 export function validateBoard(raw: unknown): Result<Board> {
@@ -167,6 +172,9 @@ export function validateBoard(raw: unknown): Result<Board> {
   if (raw.format_version !== FORMAT_VERSION) return err(`unexpected format_version ${String(raw.format_version)}`);
   if (!isStr(raw.id) || checkBoardId(raw.id)) return err("board has a bad id");
   if (!isStr(raw.title)) return err("board has no title");
+  if (!isStr(raw.summary)) return err("board summary must be text");
+  if (!isStr(raw.description)) return err("board description must be text");
+  if (!isLinks(raw.links)) return err("board has bad links");
   if (typeof raw.archived !== "boolean") return err("board archived must be true/false");
   if (!Array.isArray(raw.tasks)) return err("board tasks must be a list");
   const seen = new Set<string>();
@@ -190,8 +198,7 @@ function taskError(t: unknown): string | null {
   if (!isStr(t.description)) return "description must be text";
   if (!isStr(t.summary)) return "summary must be text";
   if (typeof t.nextQuestionNumber !== "number" || !Number.isInteger(t.nextQuestionNumber) || t.nextQuestionNumber < 1) return "bad nextQuestionNumber";
-  if (!Array.isArray(t.links) || !t.links.every((l) => isPlainObject(l) && isStr(l.kind) && l.kind.trim() !== "" && (isStr(l.key) || isStr(l.url))))
-    return "bad links";
+  if (!isLinks(t.links)) return "bad links";
   if (!Array.isArray(t.steps) || !t.steps.every((s) => isPlainObject(s) && isStr(s.text) && typeof s.done === "boolean")) return "bad steps";
   if (!Array.isArray(t.questions) || !t.questions.every((q) => isPlainObject(q) && isStr(q.id) && isStr(q.text) && typeof q.answered === "boolean"))
     return "bad questions";
@@ -232,7 +239,7 @@ export function repairBoard(board: Board): Board {
 }
 
 export function emptyBoard(id: string, title: string): Board {
-  return { format_version: FORMAT_VERSION, id, title, archived: false, tasks: [] };
+  return { format_version: FORMAT_VERSION, id, title, summary: "", description: "", links: [], archived: false, tasks: [] };
 }
 
 export function emptyTask(id: string, title: string): Task {

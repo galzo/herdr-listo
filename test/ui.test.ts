@@ -49,8 +49,8 @@ beforeEach(async () => {
     LISTO_DIR: join(home, "data", "boards"),
     PATH: `${fakeHerdrApp(tabs, { log })}:${process.env.PATH}`,
   };
-  await run(["create", "app", "My App"], env);
-  await run(["create", "other", "Other"], env);
+  await run(["board", "create", "app", "My App"], env);
+  await run(["board", "create", "other", "Other"], env);
   await run(["--board", "app", "task", "add", "7", "Seven"], env);
 });
 

@@ -34,6 +34,13 @@ export const lines = {
   boardCreated: (b: Board) => `✓ ${b.id} · board "${b.title}" created`,
   boardArchived: (b: Board, unbound: number) => `✓ ${b.id} · archived${unbound ? ` (${plural(unbound, "tab binding")} removed)` : ""}`,
   boardRenamed: (b: Board) => `✓ ${b.id} · renamed: ${clip(b.title)}`,
+  boardSummarySet: (b: Board) => (b.summary ? `✓ ${b.id} · summary: ${clip(b.summary)}` : `✓ ${b.id} · summary cleared`),
+  boardDescriptionSet: (b: Board) =>
+    b.description
+      ? `✓ ${b.id} · description set (${plural(b.description.split("\n").length, "line")}, ${b.description.length} chars)`
+      : `✓ ${b.id} · description cleared`,
+  boardLinkAdded: (b: Board) => `🔗 ${b.id} · ${linkLabel(b.links.at(-1) ?? { kind: "link" })} added`,
+  boardLinkRemoved: (b: Board, n: number) => `✗ ${b.id} · link ${n} removed (${plural(b.links.length, "link")} left)`,
 
   // tasks
   taskAdded: (b: Board, id: string, after?: string) =>

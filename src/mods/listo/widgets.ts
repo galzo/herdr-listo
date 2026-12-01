@@ -4,7 +4,8 @@
 import { div, type Color, type Context, type NativeElement } from "gpui-kit";
 import { theme } from "herdr";
 import { h_flex } from "gpui-base";
-import type { Board, Question, Status, Task } from "../../domain/model.ts";
+import type { Board, Link, Question, Status, Task } from "../../domain/model.ts";
+import { linkLabel } from "../../domain/boardSummary.ts";
 import { act } from "./cliActions.ts";
 import type { KeyRow } from "./logic/keys.ts";
 import type { FoldKey } from "./logic/panelState.ts";
@@ -165,6 +166,28 @@ export function iconButton(t: Theme, id: string, glyph: string, onClick: () => v
 }
 
 /** The panel's header bar (HEADER_PX high, a line below); the caller adds its contents. */
+/** Links as accent chips ("ENG-400 ↗" in the panel, "epic ENG-400 ↗" in the full view); a click
+ *  opens one. A task's card and the board's top. */
+export function linkChips(h: Host, idPrefix: string, links: readonly Link[], style: "short" | "full" = "short"): NativeElement {
+  const t = h.t;
+  const full = style === "full";
+  return h_flex()
+    .flex_wrap()
+    .gap(full ? 10 : 8)
+    .children(
+      links.map((l, i) =>
+        div()
+          .id(`${idPrefix}-${i}`)
+          .cursor_pointer()
+          .text_size(full ? 12.5 : 12)
+          .text_color(t.accent)
+          .hover((x) => x.underline())
+          .on_click((_e, cx) => h.openLink(l, cx))
+          .child(`${linkLabel(l, style)}${l.url ? " ↗" : ""}`),
+      ),
+    );
+}
+
 export function headerBar(t: Theme): NativeElement {
   return h_flex().h(HEADER_PX).px(10).gap(6).items_center().border_b(1).border_color(t.border);
 }
@@ -202,9 +225,23 @@ function itemRow(
     space: run,
     el: (sel) => {
       const mark = div().w(16).flex_none().text_color(item.markColor).child(item.mark);
+      // Text that wraps keeps the number, mark and trailing note on its first line (top-aligned;
+      // the smaller texts get a little top padding to sit on that line).
+      const wraps = opts.truncate !== true;
       const row = rowBox(t, key, sel)
+        .when(wraps, (el) => el.items_start().py(2))
         .on_click((_e, cx) => h.select(key, cx))
-        .when(opts.lead === true, (el) => el.child(div().w(22).flex_none().text_size(11).text_color(t.dim).child(item.lead)))
+        .when(opts.lead === true, (el) =>
+          el.child(
+            div()
+              .w(22)
+              .flex_none()
+              .when(wraps, (x) => x.pt(2))
+              .text_size(11)
+              .text_color(t.dim)
+              .child(item.lead),
+          ),
+        )
         .child(
           markRuns
             ? mark
@@ -228,7 +265,7 @@ function itemRow(
             .when(item.done, (el) => el.line_through())
             .child(item.text),
         );
-      return item.trailing ? row.child(item.trailing()) : row;
+      return item.trailing ? row.child(item.trailing().when(wraps, (x) => x.pt(2))) : row;
     },
   };
 }

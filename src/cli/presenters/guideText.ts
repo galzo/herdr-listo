@@ -5,15 +5,19 @@ export const COMMANDS = `\
 listo view                                   # the current board's summary
 listo view <task-id>                         # one task, every field
 listo view --all                             # every task in every section
-listo boards                                 # all boards
+listo board list                             # all boards
 listo tab list                               # tab bindings: tab name → board · ▶ its current task
 listo guide                                  # this text
 listo context [<task-id>]                    # view + task + guide in one read (never fails; for /board)
 
-# BOARDS
-listo create  <board-id> "title"             # new empty board
-listo archive <board-id>                     # hide it; removes its tab bindings
-listo rename  "title"                        # rename the current board (its id stays)
+# BOARDS (the board itself; \`listo view\` shows its summary and links under the title)
+listo board create  <board-id> "title"       # new empty board
+listo board archive <board-id>               # hide it; removes its tab bindings
+listo board rename  "title"                  # rename the current board (its id stays)
+listo board set-summary     "text"           # what the board is for, 1–3 lines, shown on top (replaces)
+listo board set-description "markdown"       # long description: context, scope, plan (replaces; view --all)
+listo board add-link   ticket|pr|branch|epic|<label> [--key <key>] [--url <url>]   # e.g. the epic
+listo board remove-link <link-number>        # 1-based, as listo view lists them
 
 # IN THE HERDR APP (what's on screen; needs Herdr running)
 listo panel open                             # the Board in the right panel (bare \`listo panel\` too)
@@ -62,12 +66,14 @@ listo tab clear-current-task [--tab <tab-id-or-name>]            # none
 #   invalid: pentest  ab  b2  3-1  1234  B.1  12.10   (a suffix needs a digit before it)
 #   Long ids from older boards were renumbered (the next free numbers); \`listo view\` shows them.
 
-# Commands that act on a board (view, rename, task/step/decision/question/note):
+# Commands that act on a board (view, board rename/set-…/…-link, task/step/decision/question/note):
 #   --board <board-id> (else env LISTO_BOARD, else this tab's binding)
 # A value starting with -- is written --flag=value. Any command: --help for its usage.`;
 
 export const RULES = `\
 WHEN TO UPDATE THE BOARD
+- Creating a board for an epic or project: \`listo board set-summary "…"\` (what it's for, 1–2 lines)
+  and \`listo board add-link epic --key … --url …\` (the epic or ticket it belongs to).
 - Start of a session: \`listo view\`, then \`listo view <current-task-id>\` (CURRENT TASK). That is the plan; work from it.
 - Starting a task (also when the user says "focus on", "work on" or "pick up" a task): ALWAYS both
   \`listo tab set-current-task <id>\` and \`listo task set-status <id> doing\`. Being current doesn't
@@ -100,5 +106,5 @@ export function guideText(): string {
 }
 
 export function usageText(): string {
-  return `usage: board <thing> <verb> [arguments]   (\`listo guide\` for when to use what)\n\n${COMMANDS}`;
+  return `usage: listo <thing> <verb> [arguments]   (\`listo guide\` for when to use what)\n\n${COMMANDS}`;
 }

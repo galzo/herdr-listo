@@ -10,6 +10,7 @@
  *               (QUESTIONS at the bottom, no question open) or openQuestions (⚠ OPEN QUESTIONS at
  *               the top, see logic/questions.ts); answeredQuestions ("✓ N answered" under it);
  *               decisions, notes.
+ *  Board top:   boardDescription (the board's long description; panel and full view, Q23).
  *  Full view:   done (its DONE list); description; answeredQuestions. */
 export type FoldKey =
   | "current"
@@ -26,7 +27,8 @@ export type FoldKey =
   | "openQuestions"
   | "answeredQuestions"
   | "decisions"
-  | "notes";
+  | "notes"
+  | "boardDescription";
 
 /** The panel's foldable sections (besides DONE). */
 export type Section = "current" | "doing" | "blocked" | "next";
@@ -48,6 +50,7 @@ export const OPEN_BY_DEFAULT: Record<FoldKey, boolean> = {
   answeredQuestions: false,
   decisions: false,
   notes: false,
+  boardDescription: false,
 };
 
 /** The folds that belong to one task: they start over when another task is shown. */

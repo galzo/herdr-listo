@@ -4,6 +4,7 @@
 import {
   type Bindings,
   type Board,
+  type Link,
   type Question,
   type Result,
   type Status,
@@ -75,6 +76,38 @@ export function renameBoard(board: Board, title: string): Op {
   if (e) return err(e);
   const b = clone(board);
   b.title = title.trim();
+  return ok({ board: b });
+}
+
+/** Sets the board's summary (its short description, like a task's; Q23); "" clears it. */
+export function setBoardSummary(board: Board, markdown: string): Op {
+  const text = summaryText(markdown);
+  if (!text.ok) return text;
+  return ok({ board: { ...clone(board), summary: text.value } });
+}
+
+/** Sets the board's long description (markdown); "" clears it. */
+export function setBoardDescription(board: Board, markdown: string): Op {
+  const text = descriptionText(markdown);
+  if (!text.ok) return text;
+  return ok({ board: { ...clone(board), description: text.value } });
+}
+
+/** Adds a link to the board itself (e.g. its epic); same rules as a task's links. */
+export function addBoardLink(board: Board, link: { kind: string; key?: string; url?: string }): Op {
+  const l = makeLink(link);
+  if (!l.ok) return l;
+  const b = clone(board);
+  b.links.push(l.value);
+  return ok({ board: b });
+}
+
+/** Removes the board's link n (1-based, in the order `listo view` lists them). */
+export function removeBoardLink(board: Board, n: number): Op {
+  if (!Number.isInteger(n) || n < 1 || n > board.links.length)
+    return err(board.links.length === 0 ? `board "${board.id}" has no links` : `no link ${n} on board "${board.id}" (it has 1–${board.links.length})`);
+  const b = clone(board);
+  b.links.splice(n - 1, 1);
   return ok({ board: b });
 }
 
@@ -162,28 +195,39 @@ export function setStatus(board: Board, id: string, status: Status, reason?: str
 /** The short description's limit: it's what the panel shows by default. */
 export const SUMMARY_MAX = 400;
 
+/** A summary as stored (trimmed; at most SUMMARY_MAX chars), or the error. "" clears. */
+function summaryText(markdown: string): Result<string> {
+  const text = normalizeNewlines(markdown).trim();
+  if (text === "") return ok(text);
+  const e = checkMarkdown("summary", text);
+  if (e) return err(e);
+  if (text.length > SUMMARY_MAX) return err(`summary is ${text.length} chars; keep it to ${SUMMARY_MAX} at most (put the rest in the description)`);
+  return ok(text);
+}
+
+/** A (long) description as stored (markdown, any length), or the error. "" clears. */
+function descriptionText(markdown: string): Result<string> {
+  const text = normalizeNewlines(markdown).trimEnd();
+  if (text === "") return ok(text);
+  const e = checkMarkdown("description", text);
+  return e ? err(e) : ok(text);
+}
+
 /** Sets the task's summary (the short description, at most SUMMARY_MAX chars); replaces it, "" clears it. */
 export function setSummary(board: Board, id: string, markdown: string): Op {
-  const text = normalizeNewlines(markdown).trim();
-  if (text !== "") {
-    const e = checkMarkdown("summary", text);
-    if (e) return err(e);
-    if (text.length > SUMMARY_MAX) return err(`summary is ${text.length} chars; keep it to ${SUMMARY_MAX} at most (put the rest in the description)`);
-  }
+  const text = summaryText(markdown);
+  if (!text.ok) return text;
   return editTask(board, id, (t) => {
-    t.summary = text;
+    t.summary = text.value;
   });
 }
 
 /** Sets the task's (long) description (markdown, any length); replaces it, "" clears it. */
 export function setDescription(board: Board, id: string, markdown: string): Op {
-  const text = normalizeNewlines(markdown).trimEnd();
-  if (text !== "") {
-    const e = checkMarkdown("description", text);
-    if (e) return err(e);
-  }
+  const text = descriptionText(markdown);
+  if (!text.ok) return text;
   return editTask(board, id, (t) => {
-    t.description = text;
+    t.description = text.value;
   });
 }
 
@@ -204,16 +248,23 @@ export const setGoal = (board: Board, id: string, goal: string): Op => setOption
 /** Sets the next-action override; "" clears it (the views then show the first unchecked step). */
 export const setNext = (board: Board, id: string, next: string): Op => setOptionalLine(board, id, "next", next);
 
-export function addLink(board: Board, id: string, link: { kind: string; key?: string; url?: string }): Op {
+/** A link as stored (trimmed, no empty key/url), or the error. Shared by task and board links. */
+function makeLink(link: { kind: string; key?: string; url?: string }): Result<Link> {
   const kErr = checkLine("link kind", link.kind);
   if (kErr) return err(kErr);
   const key = link.key?.trim() || undefined;
   const url = link.url?.trim() || undefined;
   if (!key && !url) return err("a link needs --key and/or --url");
   if (url && !/^[a-z][a-z0-9+.-]*:\/\/\S+$/i.test(url)) return err(`bad url "${url}"`);
+  // stored without empty keys, so the file has no "key": undefined
+  return ok({ kind: link.kind.trim(), ...(key ? { key } : {}), ...(url ? { url } : {}) });
+}
+
+export function addLink(board: Board, id: string, link: { kind: string; key?: string; url?: string }): Op {
+  const l = makeLink(link);
+  if (!l.ok) return l;
   return editTask(board, id, (t) => {
-    // stored without empty keys, so the file has no "key": undefined
-    t.links.push({ kind: link.kind.trim(), ...(key ? { key } : {}), ...(url ? { url } : {}) });
+    t.links.push(l.value);
   });
 }
 

@@ -49,7 +49,7 @@ Files it edits are backed up first to `~/.config/herdr-app/data/listo-install/ba
 ## Use
 
 ```sh
-listo create my-app "My App"                # a new board
+listo board create my-app "My App"          # a new board
 listo tab bind my-app                       # this Herdr tab works on it
 listo task add 7 "Dependency baseline"
 listo task set-summary 7 "Bring dependencies up to date safely."   # short, shown by default

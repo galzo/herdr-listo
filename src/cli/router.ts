@@ -35,13 +35,24 @@ const ID_NOTE = `a new <task-id> is ${TASK_ID_RULE}`;
  *  test/cli.test.ts checks every usage here appears in the guide. */
 export const ROUTES: Record<string, Route> = {
   view: { usage: "listo view [<task-id> | --all]", min: 0, max: 1, switches: ["all"], board: true, run: board.view },
-  boards: { usage: "listo boards", min: 0, max: 0, run: board.list },
   guide: { usage: "listo guide", min: 0, max: 0, run: () => Promise.resolve(guideText()) },
   context: { usage: "listo context [<task-id>]", min: 0, max: 1, board: true, run: board.context },
 
-  create: { usage: 'listo create <board-id> "title"', min: 2, max: 2, run: board.create },
-  archive: { usage: "listo archive <board-id>", min: 1, max: 1, run: board.archive },
-  rename: { usage: 'listo rename "title"', min: 1, max: 1, board: true, run: board.rename },
+  "board create": { usage: 'listo board create <board-id> "title"', min: 2, max: 2, run: board.create },
+  "board list": { usage: "listo board list", min: 0, max: 0, run: board.list },
+  "board archive": { usage: "listo board archive <board-id>", min: 1, max: 1, run: board.archive },
+  "board rename": { usage: 'listo board rename "title"', min: 1, max: 1, board: true, run: board.rename },
+  "board set-summary": { usage: 'listo board set-summary "text"', min: 1, max: 1, board: true, run: board.setSummary },
+  "board set-description": { usage: 'listo board set-description "markdown"', min: 1, max: 1, board: true, run: board.setDescription },
+  "board add-link": {
+    usage: "listo board add-link ticket|pr|branch|epic|<label> [--key <key>] [--url <url>]",
+    min: 1,
+    max: 1,
+    flags: ["key", "url"],
+    board: true,
+    run: board.addLink,
+  },
+  "board remove-link": { usage: "listo board remove-link <link-number>", min: 1, max: 1, board: true, run: board.removeLink },
 
   "panel open": { usage: "listo panel open", min: 0, max: 0, board: true, run: ui.open },
   "panel close": { usage: "listo panel close", min: 0, max: 0, board: true, run: ui.close },

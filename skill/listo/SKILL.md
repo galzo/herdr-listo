@@ -20,7 +20,8 @@ $ARGUMENTS
 
 - **If there is a request above, do it** with `listo …` commands, following the guide. For example:
   - "create a board for this work": pick a short lowercase board-id from the work's name,
-    `listo create <id> "<title>"`, `listo tab bind <id>`, then add the tasks you can tell from the
+    `listo board create <id> "<title>"`, `listo tab bind <id>`, `listo board set-summary "<what it's for>"`
+    and, when the work has an epic or ticket, `listo board add-link epic --key <key> --url <url>`; then add the tasks you can tell from the
     conversation (`listo task add`, steps, goal, links), make the first this tab's current task and
     set it doing. Ask before inventing tasks the conversation doesn't support.
   - "show task 3": `listo view 3`. "Show the whole board", "all the tasks": `listo view --all`
@@ -33,13 +34,14 @@ $ARGUMENTS
     - "back to the board", "show the list": `listo panel list`
     - "expand", "full view", "open it big": `listo expand` (or `listo expand <task-id>`)
   - Board work: "mark step 2 done" → `listo step check <task> 2`; "block 5 on X" →
-    `listo task set-status 5 blocked --reason "X"`; "rename the board" → `listo rename "…"`;
+    `listo task set-status 5 blocked --reason "X"`; "rename the board" → `listo board rename "…"`; "describe the board" →
+    `listo board set-summary` (and `board set-description`); "link the epic" → `listo board add-link epic …`;
     "bind this tab to <board>" → `listo tab bind <id>`; "describe task 3" → both
     `listo task set-summary 3 "<1–3 lines>"` and `listo task set-description 3 "<markdown>"`.
   - Renumbering: "call task 19 3b" → `listo task set-id 19 3b` (tabs whose current task it was
     follow it).
   - Fixing mistakes: `listo step remove|rename`, `question rename|remove`,
-    `decision rename|remove`, `task remove-link`, `task rename`, `task remove` (links and decisions
+    `decision rename|remove`, `task remove-link`, `board remove-link`, `task rename`, `task remove` (links and decisions
     are numbered in `listo view <task>`). Removing a whole task: confirm with the user first.
 - **If there's no request:**
   - this tab has no board: ask which board to use (the list is shown), or whether to create one;

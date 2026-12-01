@@ -458,6 +458,8 @@ export function stubText(): string {
   return [
     "#!/bin/sh",
     `${STUB_MARK} (written by npm run install:local; uninstall:local removes it)`,
+    "# The old board-level commands moved into `listo board …` (Q23).",
+    'case "$1" in create | archive | rename) set -- board "$@" ;; list) shift; set -- board list "$@" ;; esac',
     'echo "board was renamed to listo: run \\`listo $*\\`" >&2',
     "exit 1",
     "",
@@ -493,10 +495,12 @@ function migrateOldName(p: Paths, state: State, log: string[]): void {
     }
   }
   const bin = join(p.binDir, OLD.cli);
-  if (hasMark(bin, OLD.wrapperMark)) {
+  // An old wrapper becomes the stub; an older stub is refreshed (its hints follow the CLI).
+  const isStub = hasMark(bin, STUB_MARK);
+  if (hasMark(bin, OLD.wrapperMark) || (isStub && readFileSync(bin, "utf8") !== stubText())) {
     writeFileSync(bin, stubText(), { mode: 0o755 });
     chmodSync(bin, 0o755);
-    log.push(`~ ${bin}: now only says "board was renamed to listo"`);
+    log.push(`~ ${bin}: ${isStub ? "notice updated" : 'now only says "board was renamed to listo"'}`);
   }
   state.links = state.links.filter((l) => !(l in oldLinks) && l !== bin);
 }

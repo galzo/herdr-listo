@@ -1,7 +1,7 @@
-// view, context, boards, create, archive, rename.
+// view, context; board list/create/archive/rename/set-summary/set-description/add-link/remove-link.
 import { checkBoardId, checkLine, emptyBoard } from "../../domain/model.ts";
 import * as op from "../../domain/operations.ts";
-import { type Args, pos } from "../args.ts";
+import { type Args, flag, pos, positiveInt } from "../args.ts";
 import { CliError, type Ctx, findTaskOrThrow, loadError } from "../context.ts";
 import { boardText, taskText } from "../presenters/boardText.ts";
 import { errorText } from "../presenters/errorLine.ts";
@@ -46,7 +46,7 @@ export async function context(ctx: Ctx, a: Args): Promise<string> {
 
 export async function list(ctx: Ctx): Promise<string> {
   const boards = await ctx.repo.list();
-  if (boards.length === 0) return `no boards yet: listo create <board-id> "title"`;
+  if (boards.length === 0) return `no boards yet: listo board create <board-id> "title"`;
   const bindings = Object.values(await ctx.bindings.all());
   const w = Math.max(...boards.map((b) => b.id.length));
   return boards
@@ -78,4 +78,28 @@ export async function rename(ctx: Ctx, a: Args): Promise<string> {
   const title = pos(a, 0);
   const c = await ctx.update((b) => op.renameBoard(b, title));
   return lines.boardRenamed(c.board);
+}
+
+export async function setSummary(ctx: Ctx, a: Args): Promise<string> {
+  const text = pos(a, 0);
+  const c = await ctx.update((b) => op.setBoardSummary(b, text));
+  return lines.boardSummarySet(c.board);
+}
+
+export async function setDescription(ctx: Ctx, a: Args): Promise<string> {
+  const text = pos(a, 0);
+  const c = await ctx.update((b) => op.setBoardDescription(b, text));
+  return lines.boardDescriptionSet(c.board);
+}
+
+export async function addLink(ctx: Ctx, a: Args): Promise<string> {
+  const kind = pos(a, 0);
+  const c = await ctx.update((b) => op.addBoardLink(b, { kind, key: flag(a, "key"), url: flag(a, "url") }));
+  return lines.boardLinkAdded(c.board);
+}
+
+export async function removeLink(ctx: Ctx, a: Args): Promise<string> {
+  const n = positiveInt(a, 0, "link-number");
+  const c = await ctx.update((b) => op.removeBoardLink(b, n));
+  return lines.boardLinkRemoved(c.board, n);
 }

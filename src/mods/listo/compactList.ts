@@ -5,15 +5,16 @@
 // another tab bound to this board carries a dim "◆ <tab>" tag. Everything comes from boardSummary,
 // like `listo view`.
 import { div, type Context, type NativeElement } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { h_flex, v_flex, TextView } from "gpui-base";
 import { type Board, isClosed } from "../../domain/model.ts";
 import { sectionCut, suggestedNext, summarizeBoard, type TaskSummary } from "../../domain/boardSummary.ts";
+import { boardDescriptionView } from "./logic/clamp.ts";
 import { tabTags } from "./logic/currentTask.ts";
 import type { FoldKey, Section } from "./logic/panelState.ts";
 import { questionBadge } from "./logic/questions.ts";
 import { idColumnPx } from "./logic/sizes.ts";
 import type { Host } from "./state.ts";
-import { type Row, foldRow, headerBar, hint, iconButton, progress, rowBox, statusColor } from "./widgets.ts";
+import { type Row, foldRow, headerBar, hint, iconButton, linkChips, progress, rowBox, statusColor } from "./widgets.ts";
 import { plural } from "../../shared/text.ts";
 
 /** A foldable section (all but DONE): its header, then its rows unless folded. */
@@ -86,16 +87,28 @@ function taskRow(h: Host, board: Board, s: TaskSummary, opts: { extra?: string; 
           h.openMenu(board.id, s.id);
         })
         .child(div().w(idColumnPx(11.5)).flex_none().text_size(11.5).text_color(t.dim).child(s.id))
+        // The title, and under it (wrapping, not cut) the reason of a blocked task.
         .child(
-          div()
+          v_flex()
             .flex_1()
             .min_w(0)
-            .truncate()
-            .text_size(12.5)
-            .text_color(s.status === "dropped" ? t.dim : t.foreground)
-            .child(s.title),
+            .when(extra !== undefined && extra !== "", (el) => el.py(3))
+            .child(
+              div()
+                .truncate()
+                .text_size(12.5)
+                .text_color(s.status === "dropped" ? t.dim : t.foreground)
+                .child(s.title),
+            )
+            .when(extra !== undefined && extra !== "", (el) =>
+              el.child(
+                div()
+                  .text_size(11.5)
+                  .text_color(statusColor(t, s.status))
+                  .child(extra ?? ""),
+              ),
+            ),
         )
-        .children(extra ? [div().flex_none().max_w(150).truncate().text_size(11.5).text_color(statusColor(t, s.status)).child(extra)] : [])
         .children(tagEls(h, tags))
         .children(badge ? [div().flex_none().text_size(11).font_semibold().text_color(t.blocked).child(badge)] : []),
   };
@@ -168,6 +181,56 @@ function currentRow(h: Host, board: Board, f: TaskSummary, next: TaskSummary | n
   };
 }
 
+/** The board's own top (Q23): its links as chips, then its summary cut to about two lines, and
+ *  "full ▾" swapping in the long description. Nothing for a board without them. */
+function boardTopRows(h: Host, board: Board): Row[] {
+  const t = h.t;
+  const rows: Row[] = [];
+  if (board.links.length)
+    rows.push({
+      key: "board-links",
+      selectable: false,
+      el: () =>
+        div()
+          .px(10)
+          .pt(6)
+          .child(linkChips(h, "board-link", board.links)),
+    });
+  const open = h.isOpen("boardDescription");
+  const v = boardDescriptionView(board.summary, board.description, open);
+  // "full ▾" is a click-only link at the end of the text, not a selectable row, so the keyboard
+  // selection still starts on the current task.
+  if (v.text)
+    rows.push({
+      key: "board-desc",
+      selectable: false,
+      el: () =>
+        v_flex()
+          .px(10)
+          .pt(4)
+          .child(
+            div()
+              .text_size(12)
+              .text_color(t.muted)
+              .child(TextView.markdown(`board-desc-${board.id}-${open ? "full" : "short"}`, v.text).selectable(true)),
+          )
+          .when(v.toggle, (el) =>
+            el.child(
+              div()
+                .id("board-desc-toggle")
+                .cursor_pointer()
+                .text_size(11.5)
+                .text_color(t.accent)
+                .hover((x) => x.underline())
+                .on_click((_e, cx) => h.toggleFold("boardDescription", cx))
+                .child(open ? "short ▴" : "full ▾"),
+            ),
+          ),
+    });
+  if (rows.length) rows.push({ key: "board-top-end", selectable: false, el: () => div().mx(10).mt(4).mb(2).h(1).bg(t.border) });
+  return rows;
+}
+
 export function listRows(h: Host, board: Board): Row[] {
   const t = h.t;
   const cur = h.current(board);
@@ -176,18 +239,19 @@ export function listRows(h: Host, board: Board): Row[] {
   const nextId = suggestedNext(s);
   const next = [...s.doing, ...s.upNext].find((x) => x.id === nextId) ?? null;
   // A panel mirroring a full view has no binding, so no current task of its own: no card.
-  const rows: Row[] =
-    cur.tab === null
-      ? []
-      : sectionRows(h, "current", "CURRENT TASK", null, () => [
-          s.current
-            ? currentRow(h, board, s.current, next, tags(s.current.id))
-            : {
-                key: "no-current",
-                selectable: false,
-                el: () => hint(t, "No current task: press f on a task").py(4),
-              },
-        ]);
+  const rows: Row[] = boardTopRows(h, board);
+  if (cur.tab !== null)
+    rows.push(
+      ...sectionRows(h, "current", "CURRENT TASK", null, () => [
+        s.current
+          ? currentRow(h, board, s.current, next, tags(s.current.id))
+          : {
+              key: "no-current",
+              selectable: false,
+              el: () => hint(t, "No current task: press f on a task").py(4),
+            },
+      ]),
+    );
 
   const badged = (x: TaskSummary) => taskRow(h, board, x, { badge: true, tags: tags(x.id) });
   if (s.doing.length) rows.push(...sectionRows(h, "doing", "DOING", s.doing.length, () => cutRows(h, "doing", "doingAll", s.doing, badged)));

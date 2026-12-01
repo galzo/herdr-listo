@@ -196,6 +196,10 @@ test("a machine set up under the old name (taskboard) moves to listo; the old bo
   assert.equal(stub.status, 1);
   assert.equal(stub.stderr.trim(), "board was renamed to listo: run `listo task add x`");
   assert.ok(readFileSync(join(p.binDir, "board"), "utf8").includes(STUB_MARK));
+  // The old board-level commands point at their `listo board …` names (Q23).
+  const hint = (...args: string[]) => spawnSync(join(p.binDir, "board"), args, { encoding: "utf8" }).stderr.trim();
+  assert.equal(hint("create", "x", "X"), "board was renamed to listo: run `listo board create x X`");
+  assert.equal(hint("list"), "board was renamed to listo: run `listo board list`");
 
   const second = install(p, { deps: false, build: false, check: false });
   assert.ok(

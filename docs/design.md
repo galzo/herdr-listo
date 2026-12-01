@@ -42,6 +42,7 @@ All decisions below were settled in the grilling session (Q1–Q18) and the firs
 | Q20 | How much of a long section do the compact views show? | **At most 10 tasks per section** (decided 2026-11-22), replacing UP NEXT's "fit the panel's height, at least 3" (and `listo view`'s 3). One pure rule, `sectionCut(n)` in `domain/boardSummary.ts` (`SECTION_LIMIT` = 10), used by the panel and `listo view` for DOING, BLOCKED and UP NEXT: n ≤ 11 shows all with no button (a "1 more" row would only replace the task it hides); n ≥ 12 shows 10 plus `X more (show all)` (X = n − 10), which spreads the section out with `show fewer ▴` as its last row. The spread-out state is a per-tab panel fold (`doingAll`, `blockedAll`, `upNextAll`, all closed by default; in memory like the other folds, kept across board switches). The section header still folds the whole section; DONE still shows all when opened; the full view is unchanged (all). **`listo view`** cuts the same way, the last shown line ending in `+X more (listo view --all)`; **`listo view --all`** cuts nothing and lists DONE and DROPPED as full lines (id, title, a dropped task's reason) instead of their ids. `--all` with a task id is a usage error; `listo context` keeps the cut view. |
 | Q21 | Whose is the current task? | **Each tab's own** (decided 2026-11-22). Before, the "current task" was one board-level field `focusTaskId`, so every tab bound to the same board fought over it. Now it lives in the tab's binding: `bindings.json` entries are `{ board, current_task_id, tab_name, bound_at }` (`current_task_id`: a task-id or null; absent in older files = null). **Format 4 → 5** simply deletes the board's `focusTaskId` (no seeding into bindings: tabs start with no current task). **CLI:** `listo tab set-current-task <task-id> [--tab <tab-id-or-name>]` and `listo tab clear-current-task [--tab …]`, default this tab (via `HC_TERMINAL_ID`, like `tab bind`); outside Herdr without `--tab` it's a usage error. The tab must be bound, and the task must exist on its board, checked under the lock. Lines: `▶ task 3 is now this tab's current task` / `… the current task of "auth work"`, `▶ this tab has no current task`. `listo tab list` shows each tab's (`auth work → my-app · ▶ B2`). (The old `board focus` alias was removed in the Q22 rename.) `set-status doing` does **not** set the current task. **Consistency:** `task set-id` rewrites `current_task_id` in every binding of that board that pointed at the old id, and `task remove` clears those, in the same lock as the board write (bindings + board file). Anything still dangling (hand edits) reads as no current task everywhere (CLI and mod). **Views:** `summarizeBoard(board, currentTaskId)` takes the tab's current task from the caller; `currentTabsByTask` maps task-id → the tabs it is current in. The panel's CURRENT TASK card is its tab's; tasks current in *other* tabs on the same board carry a dim `◆ <tab name>` tag (long names cut). `f` and the menu's "Set as current task" run `listo tab set-current-task <id> --tab <this panel's tab>`; a panel with no binding (mirroring a full view) has no card, no `f`, no such item. The full view (whose tab has no binding) marks each task with `▶ <tab name>` per tab whose current task it is, and has no "Set as current task" or `f`. `listo view` / `listo context`: CURRENT TASK for the tab the command runs in (when bound to that board), other tabs' tagged `◆ <tab name>`; outside a tab (or `--board` for a board the tab isn't bound to) no card, just the tags. Starting work on a task is always two commands, `tab set-current-task` and `task set-status doing` (2026-11-22: an agent set a task current and left it todo); the skills and the guide say so whatever the user calls it ("focus on", "work on", "start"), and `set-current-task` on a todo or blocked task ends its line with a reminder. |
 | Q22 | What is it called? | **Listo** (decided 2026-11-29). "Taskboard" was lost among about ten similar Herdr boards (task boards, kanbans, agent plans). *¡Listo!* is Spanish for "done / ready", *listo* also means "clever", and "list" is inside it. Everything users see is renamed: repo `herdr-listo`, command `listo` (`board list` became `listo boards`), mods `listo` and `listo-toggle`, one Claude Code skill `listo` (auto-loaded, and typed as `/listo`), env `LISTO_DIR` / `LISTO_BOARD`. "Board" stays as the noun (board-id, `--board`), and data stays in `data/boards/`. Install moves a machine set up under the old names, and leaves `~/.local/bin/board` as a one-line notice ("board was renamed to listo"), not an alias. |
+| Q23 | How are boards described, and where do board commands live? | **Like a task, under `listo board …`** (decided 2026-12-01). A board gets a `summary` (≤ 400 chars, what it's for), a long markdown `description` and `links` (same rules as a task's: any label, key and/or url, e.g. `epic ENG-400`), format 6. Board commands are a group, like `task`: `listo board create / list / archive / rename / set-summary / set-description / add-link / remove-link`, so the noun says what changes (no aliases for the old top-level `create`, `archive`, `rename`, `boards`; the old `board` stub points at the new names). Reads and the app stay top level (`view`, `context`, `guide`, `panel`, `expand`). Shown on top of the board: the panel has link chips, the summary cut to about two lines and "full ▾" for the description (fold `boardDescription`, hidden when empty); the full view shows the whole summary with the description opening under it; `listo view` (so `context`) prints the summary and numbered links, `view --all` the description too. `board create` takes no new flags (like `task add`). CLI only: no editing in the UI, chips only open. `board list` and the picker stay title-only. |
 
 ### Task fields (Q5)
 
@@ -90,6 +91,9 @@ the **full view**.
 
 ```
 My App ▾                  7/21  ⤢        ← board picker · progress · open full view
+ENG-400 ↗                                ← the board's links (Q23; only if any)
+Hardening before the launch: deps,       ← its summary, cut to ~2 lines
+alerts and the audit gate.   full ▾      ← "full ▾" swaps in its long description
 CURRENT TASK
 ▶ 7 Dependency baseline   ▰▰▰▰▱▱ 4/6     ← this tab's current task (Q21)
   next: Smoke on dev                     ← `next` or first unchecked step
@@ -188,22 +192,26 @@ Shape: `listo <thing> <verb> [arguments]`. Params: **board-id** (e.g. `my-app`),
 
 **Which board every command acts on:** `--board <board-id>` if given, else env `LISTO_BOARD`, else
 **the board bound to the tab the command runs in**. None of those → one-line error + the board
-list. (`list`, `tab list`, `create` and `guide` need no board.)
+list. (`board list`, `board create`, `board archive`, `tab list` and `guide` need no board.)
 
 ```
 # ── READ (never change anything) ─────────────────────────────────────────────
 listo view                                   # print the current board's summary (like the compact panel)
 listo view <task-id>                         # print one task of the current board, every field
 listo view --all                             # the summary with every task in every section (Q20)
-listo boards                                   # list all boards
+listo board list                             # list all boards
 listo tab list                               # list tab bindings: tab name → board · ▶ its current task
 listo guide                                  # commands + when-to-update rules, for agents
 listo context [<task-id>]                    # view + task + guide in one read, never fails (for /listo)
 
 # ── BOARDS ────────────────────────────────────────────────────────────────────
-listo create  <board-id> "title"             # make a new empty board
-listo archive <board-id>                     # hide it; also removes all its tab bindings
-listo rename  "title"                        # rename the current board (its id stays)
+listo board create  <board-id> "title"       # make a new empty board
+listo board archive <board-id>               # hide it; also removes all its tab bindings
+listo board rename  "title"                  # rename the current board (its id stays)
+listo board set-summary     "text"           # what the board is for, ≤ 400 chars, shown on top (Q23)
+listo board set-description "markdown"       # its long description (view --all; "full ▾" in the views)
+listo board add-link   ticket|pr|branch|epic|<label> [--key <key>] [--url <url>]   # e.g. the epic
+listo board remove-link <link-number>        # 1-based, as listo view lists them
 
 # ── IN THE HERDR APP (the screen, not the board) ───────────────────────────
 listo panel   [open|close|focus]             # Board in the right panel; focus = keyboard on it
@@ -258,6 +266,9 @@ interface Board {
   format_version: number;
   id: string;                 // board-id, e.g. "my-app"
   title: string;              // "My App"
+  summary: string;            // short description, ≤ 400 chars; "" when empty (format 6, Q23)
+  description: string;        // long description, markdown; "" when empty (format 6)
+  links: Link[];              // e.g. the epic (format 6)
   archived: boolean;
   tasks: Task[];              // array order = execution order
 }
@@ -294,7 +305,7 @@ type Bindings = Record<string, { board: string; current_task_id: string | null; 
   (`.json.1`, overwritten on every real change, so it never piles up) + `bindings.json` (+ its own
   `.1` backup, and `bindings.json.corrupt` only after damage, one file) + a `.write-lock` folder that
   exists only while a write runs. No logs, no history, no trace files, no database.
-- **Archive:** `listo archive` moves the file to `boards/archive/`, out of every list.
+- **Archive:** `listo board archive` moves the file to `boards/archive/`, out of every list.
 - **Process:** no daemon, no background service. The CLI runs and exits (~50 ms).
 - **Mod:** no polling timers. It waits on `watchFolder(boardsDir)` (one folder, tiny), and Herdr
   re-renders it on focus changes by itself. Bindings for closed tabs are cleaned up (after a 10 s
@@ -327,7 +338,7 @@ toggle is **a separate, sibling mod**: gitview ships its `cmd-shift-g` helper as
 ├── AGENTS.md               # how to work on this repo (for agents developing it)
 │
 ├── docs/
-│   ├── design.md           # this plan: decisions Q1–Q22, views, CLI, data shapes
+│   ├── design.md           # this plan: decisions Q1–Q23, views, CLI, data shapes
 │   └── roadmap.md          # everything deferred from v1 (see "Later")
 │
 ├── src/

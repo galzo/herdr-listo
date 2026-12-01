@@ -14,7 +14,7 @@ import {
   type Result,
 } from "../src/domain/model.ts";
 import * as op from "../src/domain/operations.ts";
-import { dropBoardFocus, migrateBoard, renumberLongTaskIds, runMigrations, type Raw } from "../src/domain/migrations.ts";
+import { addBoardHeader, dropBoardFocus, migrateBoard, renumberLongTaskIds, runMigrations, type Raw } from "../src/domain/migrations.ts";
 import { must, fails } from "./helpers.ts";
 
 const seed = (): Board => {
@@ -363,7 +363,7 @@ describe("validation", () => {
 });
 
 describe("migrations", () => {
-  test("format 1 → 5 adds an empty description and summary to every task; 2 → 5 adds the summary", () => {
+  test("format 1 → 6 adds an empty description and summary to every task; 2 → 6 adds the summary", () => {
     const v1 = JSON.parse(JSON.stringify(seed()));
     v1.format_version = 1;
     for (const t of v1.tasks) {
@@ -371,7 +371,7 @@ describe("migrations", () => {
       delete t.summary;
     }
     const b = must(migrateBoard(v1));
-    assert.equal(b.format_version, 5);
+    assert.equal(b.format_version, 6);
     assert.deepEqual(
       b.tasks.map((t) => [t.description, t.summary]),
       [
@@ -392,7 +392,7 @@ describe("migrations", () => {
   test("migrateBoard: current passes; newer or unversioned files are refused", () => {
     must(migrateBoard(seed()));
     fails(migrateBoard({ ...seed(), format_version: 99 }), /newer than this listo CLI/);
-    fails(migrateBoard({ ...seed(), format_version: 6 }), /newer than this listo CLI/);
+    fails(migrateBoard({ ...seed(), format_version: 7 }), /newer than this listo CLI/);
     fails(migrateBoard({ id: "x" }), /no format_version/);
   });
 
@@ -437,11 +437,19 @@ describe("migrations", () => {
   test("4 → 5 drops the board's focusTaskId (no seeding: tabs start with none) and nothing else", () => {
     const v4: Raw = { ...emptyBoard("app", "App"), format_version: 4, focusTaskId: "7", tasks: [emptyTask("7", "x")] };
     const b = must(migrateBoard(v4));
-    assert.equal(b.format_version, 5);
+    assert.equal(b.format_version, 6);
     assert.ok(!("focusTaskId" in b));
     const { focusTaskId: _f, ...rest } = v4;
-    assert.deepEqual(b, { ...rest, format_version: 5 });
+    assert.deepEqual(b, { ...rest, format_version: 6 });
     assert.deepEqual(dropBoardFocus({ format_version: 4, id: "x" }), { format_version: 4, id: "x" }, "a file without it is unchanged");
+  });
+
+  test("5 → 6 gives the board an empty summary, description and links (Q23) and keeps the rest", () => {
+    const { summary: _s, description: _d, links: _l, ...v5 } = { ...emptyBoard("app", "App"), format_version: 5, tasks: [emptyTask("7", "x")] };
+    const b = must(migrateBoard(v5));
+    assert.deepEqual(b, { ...v5, format_version: 6, summary: "", description: "", links: [] });
+    assert.deepEqual(addBoardHeader({ format_version: 5, summary: "kept", links: [] }), { format_version: 5, summary: "kept", description: "", links: [] });
+    fails(migrateBoard({ ...v5, format_version: 6 }), /board summary must be text/);
   });
 
   test("runMigrations runs each step in order and refuses a gap (a synthetic chain, 7 → 9)", () => {

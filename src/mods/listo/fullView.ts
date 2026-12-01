@@ -6,7 +6,7 @@
 import { div, type Color, type Context, type NativeElement } from "gpui-kit";
 import { h_flex, v_flex, TextView, type ScrollHandle } from "gpui-base";
 import { type Board, type Task, STATUS_GLYPH, isClosed } from "../../domain/model.ts";
-import { linkLabel, nextAction } from "../../domain/boardSummary.ts";
+import { nextAction } from "../../domain/boardSummary.ts";
 import { descriptionView } from "./logic/clamp.ts";
 import { tabTags } from "./logic/currentTask.ts";
 import { act } from "./cliActions.ts";
@@ -15,7 +15,21 @@ import { placeQuestions, splitQuestions } from "./logic/questions.ts";
 import { idColumnPx } from "./logic/sizes.ts";
 import type { ScrollTarget } from "../../shared/fullTab.ts";
 import type { Host } from "./state.ts";
-import { type Row, type Theme, FULL_ROW, finishedFoldRow, hint, pill, progress, questionRow, rowBox, section, statusColor, stepRow } from "./widgets.ts";
+import {
+  type Row,
+  type Theme,
+  FULL_ROW,
+  finishedFoldRow,
+  hint,
+  linkChips,
+  pill,
+  progress,
+  questionRow,
+  rowBox,
+  section,
+  statusColor,
+  stepRow,
+} from "./widgets.ts";
 
 export interface FullHost extends Host {
   readonly full: FullState;
@@ -219,14 +233,17 @@ function detailColumn(
         t,
         "DECISIONS",
         task.decisions.map((d) =>
+          // Top-aligned, so a decision that wraps keeps its date on its first line (the smaller
+          // text gets a little top padding to sit on that line's baseline).
           h_flex()
             .px(10)
+            .py(2)
             .gap(8)
             .min_h(22)
-            .items_center()
-            .child(div().flex_none().text_size(11.5).text_color(t.dim).child(d.date))
+            .items_start()
+            .child(div().flex_none().pt(2).text_size(11.5).text_color(t.dim).child(d.date))
             .child(div().flex_1().min_w(0).text_size(13).text_color(t.foreground).child(d.text))
-            .when(d.questionId !== undefined, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(`answers ${d.questionId}`))),
+            .when(d.questionId !== undefined, (el) => el.child(div().flex_none().pt(2).text_size(11).text_color(t.dim).child(`answers ${d.questionId}`))),
         ),
         "No decisions",
       ),
@@ -283,23 +300,54 @@ function cardBlock(h: FullHost, task: Task): NativeElement {
     .gap(4)
     .when(task.reason !== null || task.links.length > 0, (el) => el.pb(4))
     .when(task.reason !== null, (el) => el.child(div().text_size(12.5).text_color(statusColor(t, task.status)).child(`${task.status}: ${task.reason}`)))
-    .when(task.links.length > 0, (el) =>
+    .when(task.links.length > 0, (el) => el.child(linkChips(h, "flink", task.links, "full")));
+}
+
+/** The board's own top under the title bar (Q23): links, the whole summary, and "full ▾" opening
+ *  the long description under it. Nothing for a board without them. */
+function boardTop(h: FullHost, board: Board): NativeElement | null {
+  const t = h.t;
+  const summary = board.summary.trim();
+  const description = board.description.trim();
+  if (!summary && !description && board.links.length === 0) return null;
+  const open = h.isOpen("boardDescription");
+  // Without a summary, the description shows in its place, always open.
+  const lead = summary || description;
+  const more = summary !== "" && description !== "";
+  return v_flex()
+    .px(14)
+    .py(8)
+    .gap(4)
+    .border_b(1)
+    .border_color(t.border)
+    .when(board.links.length > 0, (el) => el.child(linkChips(h, "board-flink", board.links, "full")))
+    .when(lead !== "", (el) =>
       el.child(
-        h_flex()
-          .flex_wrap()
-          .gap(10)
-          .children(
-            task.links.map((l, i) =>
-              div()
-                .id(`flink-${i}`)
-                .cursor_pointer()
-                .text_size(12.5)
-                .text_color(t.accent)
-                .hover((x) => x.underline())
-                .on_click((_e, cx) => h.openLink(l, cx))
-                .child(`${linkLabel(l)}${l.url ? " ↗" : ""}`),
-            ),
-          ),
+        div()
+          .text_size(12.5)
+          .text_color(t.muted)
+          .child(TextView.markdown(`fboard-sum-${board.id}`, lead).selectable(true)),
+      ),
+    )
+    .when(more && open, (el) =>
+      el.child(
+        div()
+          .pt(4)
+          .text_size(12.5)
+          .text_color(t.foreground)
+          .child(TextView.markdown(`fboard-desc-${board.id}`, description).selectable(true)),
+      ),
+    )
+    .when(more, (el) =>
+      el.child(
+        div()
+          .id("fboard-desc-toggle")
+          .cursor_pointer()
+          .text_size(11.5)
+          .text_color(t.accent)
+          .hover((x) => x.underline())
+          .on_click((_e, cx) => h.toggleFold("boardDescription", cx))
+          .child(open ? "less ▴" : "full ▾"),
       ),
     );
 }
@@ -309,51 +357,57 @@ function aboutBlock(h: FullHost, task: Task): NativeElement {
   const t = h.t;
   const next = nextAction(task);
   const desc = descriptionView(task.summary, task.description, h.isOpen("description"));
-  return v_flex()
-    .gap(4)
-    .pb(4)
-    .when(desc.text !== "", (el) =>
-      el.child(
-        div()
-          .py(4)
-          .text_size(13)
-          .text_color(t.foreground)
-          .child(TextView.markdown(`fdesc-${task.id}-${h.isOpen("description") ? "full" : "short"}`, desc.text).selectable(true)),
-      ),
-    )
-    .when(desc.toggle, (el) =>
-      el.child(
-        div()
-          .id("fdesc-toggle")
-          .cursor_pointer()
-          .text_size(12)
-          .text_color(t.accent)
-          .hover((x) => x.underline())
-          .on_click((_e, cx) => h.toggleFold("description", cx))
-          .child(h.isOpen("description") ? "short ▴" : "full ▾"),
-      ),
-    )
-    .child(
-      h_flex()
-        .gap(16)
-        .child(
+  return (
+    v_flex()
+      .gap(4)
+      .pb(4)
+      .when(desc.text !== "", (el) =>
+        el.child(
           div()
-            .text_size(12.5)
-            .text_color(t.muted)
-            .child(`Goal: ${task.goal ?? "—"}`),
-        )
-        .child(
-          div()
-            .text_size(12.5)
-            .text_color(t.muted)
-            .child(`Next: ${next?.text ?? "—"}`),
+            .py(4)
+            .text_size(13)
+            .text_color(t.foreground)
+            .child(TextView.markdown(`fdesc-${task.id}-${h.isOpen("description") ? "full" : "short"}`, desc.text).selectable(true)),
         ),
-    );
+      )
+      .when(desc.toggle, (el) =>
+        el.child(
+          div()
+            .id("fdesc-toggle")
+            .cursor_pointer()
+            .text_size(12)
+            .text_color(t.accent)
+            .hover((x) => x.underline())
+            .on_click((_e, cx) => h.toggleFold("description", cx))
+            .child(h.isOpen("description") ? "short ▴" : "full ▾"),
+        ),
+      )
+      // One line each, wrapping: a long goal or next never runs past the column.
+      .child(
+        v_flex()
+          .gap(2)
+          .child(
+            div()
+              .min_w(0)
+              .text_size(12.5)
+              .text_color(t.muted)
+              .child(`Goal: ${task.goal ?? "—"}`),
+          )
+          .child(
+            div()
+              .min_w(0)
+              .text_size(12.5)
+              .text_color(t.muted)
+              .child(`Next: ${next?.text ?? "—"}`),
+          ),
+      )
+  );
 }
 
 export function renderFull(h: FullHost, board: Board, rows: DetailRows, sel: number, scroll: ScrollHandle, scrollTo: ScrollTarget | null): NativeElement {
   const t = h.t;
   const task = board.tasks.find((x) => x.id === h.full.task);
+  const top = boardTop(h, board);
   return v_flex()
     .size_full()
     .child(
@@ -369,6 +423,7 @@ export function renderFull(h: FullHost, board: Board, rows: DetailRows, sel: num
         .child(div().flex_1())
         .child(div().text_size(11).text_color(t.dim).child("j/k move · space check · J/K task · right-click status")),
     )
+    .when(top !== null, (el) => el.child(top as NativeElement))
     .child(
       h_flex()
         .flex_1()

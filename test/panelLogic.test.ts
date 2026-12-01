@@ -9,7 +9,7 @@ import { isRelevant } from "../src/mods/listo/logic/relevance.ts";
 import { handleKey, type Nav } from "../src/mods/listo/logic/keys.ts";
 import { argvFor, type PanelAction } from "../src/mods/listo/logic/argv.ts";
 import { ForgetQueue, unbindSucceeded } from "../src/mods/listo/logic/forgetQueue.ts";
-import { clampMarkdown, descriptionView } from "../src/mods/listo/logic/clamp.ts";
+import { PANEL_TWO_LINES, boardDescriptionView, clampChars, clampMarkdown, descriptionView } from "../src/mods/listo/logic/clamp.ts";
 import { openCount, placeQuestions, questionBadge, questionsFold, splitQuestions } from "../src/mods/listo/logic/questions.ts";
 import {
   OPEN_BY_DEFAULT,
@@ -253,7 +253,7 @@ test("descriptionView: summary by default, full on demand; without a summary, th
 });
 
 describe("panelState: folds", () => {
-  test("defaults: sections and ⚠ OPEN QUESTIONS open; DONE, each section's show all, done steps, the long description, answered questions and the other task parts closed", () => {
+  test("defaults: sections and ⚠ OPEN QUESTIONS open; DONE, each section's show all, done steps, the long description, answered questions, the other task parts and the board's description closed", () => {
     const open: FoldKey[] = ["current", "doing", "blocked", "next", "openQuestions"];
     const closed: FoldKey[] = [
       "done",
@@ -266,6 +266,7 @@ describe("panelState: folds", () => {
       "answeredQuestions",
       "decisions",
       "notes",
+      "boardDescription",
     ];
     const s = newPanelState();
     for (const k of open) assert.equal(isOpen(s.open, k), true, k);
@@ -502,4 +503,22 @@ describe("current task per tab (Q21)", () => {
     assert.equal(shortTabName(long), "a very long tab n…");
     assert.equal(shortTabName("  two\n lines "), "two lines");
   });
+});
+
+test("clampChars: one line, cut at a word with …; short text untouched", () => {
+  assert.deepEqual(clampChars("a  b\nc", 10), { text: "a b c", clamped: false });
+  assert.deepEqual(clampChars("alpha beta gamma delta", 12), { text: "alpha beta…", clamped: true });
+  assert.deepEqual(clampChars("x".repeat(20), 10), { text: `${"x".repeat(9)}…`, clamped: true });
+});
+
+test("boardDescriptionView (Q23): summary cut to two lines; open shows the description (or the whole summary)", () => {
+  const long = "word ".repeat(40).trim();
+  assert.deepEqual(boardDescriptionView("", "", false), { text: "", toggle: false });
+  assert.deepEqual(boardDescriptionView("Short.", "", false), { text: "Short.", toggle: false });
+  assert.deepEqual(boardDescriptionView("Short.", "## Long", false), { text: "Short.", toggle: true });
+  assert.deepEqual(boardDescriptionView("Short.", "## Long", true), { text: "## Long", toggle: true });
+  const cut = boardDescriptionView(long, "", false);
+  assert.ok(cut.toggle && cut.text.endsWith("…") && cut.text.length <= PANEL_TWO_LINES);
+  assert.deepEqual(boardDescriptionView(long, "", true), { text: long, toggle: true });
+  assert.deepEqual(boardDescriptionView("", "Only a description.", false), { text: "Only a description.", toggle: false });
 });

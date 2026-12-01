@@ -153,7 +153,7 @@ git clone <repo> ~/somewhere/herdr-listo      # repo is local-only today; needs 
 cd ~/somewhere/herdr-listo
 herdr-app do layout.clone '{"name":"main"}'        # only if they have no personal layout yet
 npm run install:local
-listo create my-board "My board"
+listo board create my-board "My board"
 listo tab bind my-board                            # in the Herdr tab that works on it
 ```
 

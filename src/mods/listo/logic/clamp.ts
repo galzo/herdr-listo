@@ -23,3 +23,26 @@ export function descriptionView(summary: string, description: string, open: bool
   const c = clampMarkdown(d);
   return { text: open ? d : c.text, toggle: c.clamped };
 }
+
+/** About two lines of the panel's text (it's ~368px wide). */
+export const PANEL_TWO_LINES = 110;
+
+/** `text` on one line, cut at a word to at most `max` chars with "…". */
+export function clampChars(text: string, max: number): { text: string; clamped: boolean } {
+  const one = text.replace(/\s+/g, " ").trim();
+  if (one.length <= max) return { text: one, clamped: false };
+  const cut = one.lastIndexOf(" ", max - 1);
+  return { text: `${one.slice(0, cut > max / 2 ? cut : max - 1).trimEnd()}…`, clamped: true };
+}
+
+/** The board's description area in the panel (Q23): the summary cut to about two lines, or, open,
+ *  the long description (the whole summary when there's none). Without a summary, the
+ *  description's start stands in for it. `toggle`: whether "full ▾" / "short ▴" is needed. */
+export function boardDescriptionView(summary: string, description: string, open: boolean): { text: string; toggle: boolean } {
+  const s = summary.trim();
+  const d = description.trim();
+  const short = clampChars(s || d, PANEL_TWO_LINES);
+  const toggle = short.clamped || (s !== "" && d !== "");
+  if (!toggle) return { text: short.text, toggle: false };
+  return { text: open ? d || s : short.text, toggle: true };
+}

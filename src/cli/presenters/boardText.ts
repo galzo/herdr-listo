@@ -3,7 +3,7 @@
 // Uses boardSummary, so it agrees with the panel and the full view. The current task is per tab
 // (Q21): CURRENT TASK is the current task of the tab the command runs in (when that tab is bound to
 // this board); other tabs' current tasks are tagged "◆ <tab name>" on their lines.
-import { type Board, type Bindings, type Task, isClosed } from "../../domain/model.ts";
+import { type Board, type Bindings, type Link, type Task, isClosed } from "../../domain/model.ts";
 import {
   currentTabsByTask,
   currentTaskOf,
@@ -43,6 +43,18 @@ function section(label: string, tasks: TaskSummary[], toLine: (t: TaskSummary) =
   return [label, ...lines];
 }
 
+/** "epic ENG-400 <https://…>": a link with both a key and a url shows both. */
+const linkText = (l: Link): string => (l.key && l.url ? `${linkLabel(l)} <${l.url}>` : linkLabel(l));
+
+/** The board's own summary and numbered links under the title (Q23); its long description too
+ *  with `all`. Nothing for a board without them. */
+function boardHeader(board: Board, all: boolean): string[] {
+  const out = board.summary.trim() ? board.summary.split("\n").map((l) => `  ${l}`) : [];
+  if (board.links.length) out.push(`  links: ${board.links.map((l, i) => `${i + 1} ${linkText(l)}`).join(" · ")}`);
+  if (all && board.description.trim()) out.push("DESCRIPTION", ...board.description.split("\n").map((l) => `  ${l}`));
+  return out;
+}
+
 /** `listo view`: like the panel. `all` (`listo view --all`): no section is cut, and DONE and
  *  DROPPED list their tasks in full instead of their ids. `tabId`: the tab the command runs in;
  *  CURRENT TASK shows only when that tab is bound to this board. */
@@ -52,7 +64,7 @@ export function boardText(board: Board, bindings: Bindings = {}, all = false, ta
   const tags = tagsFor(board, bindings, tabId);
   const line = (t: TaskSummary, extra = "") => `  ${t.id} ${t.title}${extra}${tags(t.id)}`;
   const withReason = (t: TaskSummary) => line(t, t.reason ? ` · ${t.reason}` : "");
-  const out: string[] = [`${s.title} (${s.id})  ${s.done}/${s.total} done`];
+  const out: string[] = [`${s.title} (${s.id})  ${s.done}/${s.total} done`, ...boardHeader(board, all)];
   if (s.current) {
     const f = s.current;
     const prog = f.stepsTotal ? `   ${progressBar(f.stepsDone, f.stepsTotal)} ${f.stepsDone}/${f.stepsTotal}` : "";
@@ -92,7 +104,7 @@ export function taskText(board: Board, t: Task, bindings: Bindings = {}, tabId: 
   if (t.reason) out.push(`reason: ${t.reason}`);
   if (t.links.length) {
     out.push("LINKS");
-    t.links.forEach((l, i) => out.push(`  ${i + 1} ${l.key && l.url ? `${linkLabel(l)} <${l.url}>` : linkLabel(l)}`));
+    t.links.forEach((l, i) => out.push(`  ${i + 1} ${linkText(l)}`));
   }
   if (t.summary.trim()) out.push("SUMMARY", ...t.summary.split("\n").map((l) => `  ${l}`));
   if (t.description.trim()) out.push("DESCRIPTION", ...t.description.split("\n").map((l) => `  ${l}`));

@@ -5,7 +5,7 @@
 import { div, type NativeElement } from "gpui-kit";
 import { h_flex, v_flex, TextView } from "gpui-base";
 import type { Board, Task } from "../../domain/model.ts";
-import { linkLabel, nextAction } from "../../domain/boardSummary.ts";
+import { nextAction } from "../../domain/boardSummary.ts";
 import { descriptionView } from "./logic/clamp.ts";
 import { tabTags } from "./logic/currentTask.ts";
 import type { FoldKey } from "./logic/panelState.ts";
@@ -19,6 +19,7 @@ import {
   headerBar,
   hint,
   iconButton,
+  linkChips,
   pill,
   progress,
   questionRow,
@@ -237,24 +238,6 @@ export function taskHeader(h: Host, board: Board, task: Task): NativeElement {
           ),
         )
         .when(task.reason !== null, (el) => el.child(div().text_size(12).text_color(statusColor(t, task.status)).child(`${task.status}: ${task.reason}`)))
-        .when(task.links.length > 0, (el) =>
-          el.child(
-            h_flex()
-              .flex_wrap()
-              .gap(8)
-              .children(
-                task.links.map((l, i) =>
-                  div()
-                    .id(`link-${i}`)
-                    .cursor_pointer()
-                    .text_size(12)
-                    .text_color(t.accent)
-                    .hover((x) => x.underline())
-                    .on_click((_e, cx) => h.openLink(l, cx))
-                    .child(`${linkLabel(l, "short")}${l.url ? " ↗" : ""}`),
-                ),
-              ),
-          ),
-        ),
+        .when(task.links.length > 0, (el) => el.child(linkChips(h, "link", task.links))),
     );
 }

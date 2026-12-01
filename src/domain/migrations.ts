@@ -50,6 +50,9 @@ export const dropBoardFocus: Migration = (raw) => {
   return rest;
 };
 
+/** 5 → 6: a board gets a summary, a description and links, like a task (Q23). */
+export const addBoardHeader: Migration = (raw) => ({ summary: "", description: "", links: [], ...raw });
+
 /** MIGRATIONS[n] upgrades a version-n object to version n+1. */
 export const MIGRATIONS: Record<number, Migration> = {
   // 1 → 2: every task gets a description (markdown, "" = none).
@@ -60,6 +63,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   3: renumberLongTaskIds,
   // 4 → 5: the board's focusTaskId goes; the current task lives in each tab's binding (dropBoardFocus).
   4: dropBoardFocus,
+  // 5 → 6: every board gets summary "", description "" and links [] (addBoardHeader).
+  5: addBoardHeader,
 };
 
 /** Runs `migrations` on a parsed file until it is format `target`. Refuses a newer format, a
